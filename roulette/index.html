@@ -1,0 +1,1326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Casino">
+<meta name="theme-color" content="#120a16">
+<style>html{min-height:100%;height:100%}</style>
+<title>Roulette Trainer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: a cobalt felt table (wheel + results board on top, the betting layout, chips and actions) with the coach as a side rail; the bet reference sits under both. Sibling to the Blackjack, Pai Gow, Three Card Poker, High Card Flush and Let It Ride trainers. */
+:root {
+  --felt: #1f4b78;
+  --felt-deep: #0a1828;
+  --rail: #0e1117;
+  --panel: #171c25;
+  --panel-2: #202734;
+  --line: #313a4b;
+  --brass: #d9ae5c;
+  --brass-dim: #9d7d43;
+  --ivory: #f5efe1;
+  --text: #e6e8ee;
+  --muted: #9ba6b9;
+  --r-red: #b4232c;
+  --r-black: #16181d;
+  --r-green: #1d7a4a;
+  --good: #63d196;
+  --bad: #f07563;
+  --warn: #f2bd57;
+  --even: #8fb7f0;
+  --f-display: "Gloock", "Georgia", "Times New Roman", serif;
+  --f-body: "Instrument Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { background: var(--rail); }
+body {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--f-body);
+  font-size: 15px;
+  line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 16px 40px;
+}
+button, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:focus-visible, select:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 16px; }
+
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.brand { display: flex; align-items: baseline; gap: 10px; margin-right: auto; }
+.brand h1 { font-family: var(--f-display); font-weight: 400; font-size: 1.6rem; margin: 0; letter-spacing: .01em; color: var(--ivory); text-wrap: balance; }
+.brand span { color: var(--muted); font-size: .85rem; }
+.meters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.meter { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; display: grid; line-height: 1.2; min-width: 0; }
+.meter b { font-family: var(--f-mono); font-weight: 600; font-size: 1rem; font-variant-numeric: tabular-nums; color: var(--ivory); }
+.meter small { font-size: .68rem; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); }
+.btn-ghost { background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; color: var(--text); }
+.btn-ghost:hover { border-color: var(--brass-dim); }
+
+.settings { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px 16px; }
+.settings label { display: grid; gap: 4px; font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.settings select { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 7px 8px; text-transform: none; letter-spacing: 0; font-size: .92rem; }
+.settings .row-actions { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
+@media (max-width: 960px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.table {
+  position: relative;
+  border-radius: 28px 28px 18px 18px;
+  background: radial-gradient(ellipse 90% 70% at 50% 18%, #2d679c 0%, var(--felt) 45%, var(--felt-deep) 100%);
+  box-shadow: inset 0 0 0 10px #15110d, inset 0 0 0 12px #5a3a26, inset 0 0 60px rgba(0,0,0,.45);
+  padding: 24px clamp(14px, 3vw, 32px) 22px;
+  display: grid; gap: 14px; justify-items: center; min-width: 0;
+}
+.wheelzone { width: 100%; display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 16px 22px; align-items: center; justify-content: center; }
+.wheelbox { position: relative; width: 100%; max-width: 360px; justify-self: center; }
+#wheel { width: 100%; aspect-ratio: 1; display: block; touch-action: manipulation; }
+.wheeltag { position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%); font-size: .66rem; text-transform: uppercase; letter-spacing: .16em; color: rgba(245,239,225,.62); background: rgba(0,0,0,.35); padding: 1px 10px; border-radius: 999px; white-space: nowrap; }
+.side { display: grid; gap: 12px; min-width: 0; align-content: center; }
+.bignum { display: flex; align-items: center; gap: 14px; }
+.bignum .ball { width: 74px; height: 74px; border-radius: 50%; display: grid; place-items: center; font-family: var(--f-display); font-size: 2.1rem; color: var(--ivory); background: rgba(0,0,0,.35); border: 2px solid rgba(245,239,225,.35); flex: none; transition: background .3s ease; }
+.bignum .ball.red { background: var(--r-red); border-color: #f0b3b3; }
+.bignum .ball.black { background: var(--r-black); border-color: #8a8f99; }
+.bignum .ball.green { background: var(--r-green); border-color: #a8e3c2; }
+.bignum .ball.pop { animation: pop .5s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes pop { from { transform: scale(.4); } to { transform: none; } }
+.bignum .props { font-size: .82rem; color: rgba(245,239,225,.78); line-height: 1.35; }
+.bignum .props b { display: block; font-family: var(--f-display); font-weight: 400; font-size: 1.2rem; color: var(--ivory); }
+.board { background: rgba(0,0,0,.32); border: 1px solid rgba(217,174,92,.25); border-radius: 10px; padding: 8px 10px; display: grid; gap: 6px; min-width: 0; }
+.board h3 { margin: 0; font-size: .64rem; text-transform: uppercase; letter-spacing: .16em; color: rgba(245,239,225,.6); font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
+.hist { display: grid; grid-template-columns: 1fr 1fr 1fr; font-family: var(--f-mono); font-weight: 600; font-size: .86rem; line-height: 1.32; font-variant-numeric: tabular-nums; max-height: calc(1.32em * 8); overflow: hidden; }
+.hist span { grid-column: 2; text-align: center; color: var(--good); }
+.hist span.red { grid-column: 3; text-align: right; color: #ff8d86; }
+.hist span.black { grid-column: 1; text-align: left; color: var(--ivory); }
+.hist span:first-child { background: rgba(217,174,92,.18); border-radius: 4px; padding: 0 4px; }
+.splits { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--line); }
+.splits i { display: block; height: 100%; }
+.splitlab { display: flex; justify-content: space-between; font-family: var(--f-mono); font-size: .7rem; color: rgba(245,239,225,.62); font-variant-numeric: tabular-nums; }
+.timing { display: grid; gap: 4px; }
+.tl { position: relative; height: 6px; border-radius: 3px; background: rgba(0,0,0,.4); overflow: hidden; }
+.tl .seg { position: absolute; top: 0; bottom: 0; }
+.tl .fill { position: absolute; top: 0; bottom: 0; left: 0; background: var(--ivory); opacity: .75; width: 0; }
+.tlab { display: flex; justify-content: space-between; font-size: .64rem; text-transform: uppercase; letter-spacing: .1em; color: rgba(245,239,225,.55); gap: 4px; }
+.tlab span.on { color: var(--brass); font-weight: 700; }
+@media (max-width: 680px) {
+  .wheelzone { grid-template-columns: minmax(0, 1fr); }
+  .wheelbox { max-width: 330px; }
+  .hist { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: max-content; gap: 8px; max-height: none; overflow: hidden; }
+  .hist span, .hist span.red, .hist span.black { grid-column: auto; text-align: center; }
+}
+
+.message { min-height: 2.2em; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 600; color: var(--ivory); background: rgba(0,0,0,.28); border: 1px solid rgba(217,174,92,.25); border-radius: 999px; padding: 6px 16px; max-width: 100%; font-size: .95rem; text-wrap: balance; }
+.message.win { color: var(--good); border-color: rgba(99,209,150,.4); }
+.message.lose { color: var(--bad); border-color: rgba(240,117,99,.4); }
+.message.call { color: var(--warn); border-color: rgba(242,189,87,.5); }
+
+.layoutwrap { width: 100%; display: grid; justify-items: center; }
+#layout { width: 100%; height: auto; display: block; user-select: none; -webkit-user-select: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+#layout.h { max-width: 760px; }
+#layout.v { max-width: 400px; }
+#layout .cell { stroke: rgba(245,239,225,.7); stroke-width: 1.2; }
+#layout .cell.red { fill: var(--r-red); }
+#layout .cell.black { fill: var(--r-black); }
+#layout .cell.green { fill: var(--r-green); }
+#layout .cell.out { fill: rgba(0,0,0,.12); }
+#layout .cov { fill: rgba(245,239,225,.26); pointer-events: none; }
+#layout .winhl { fill: none; stroke: var(--brass); stroke-width: 3.5; pointer-events: none; animation: blink 1s ease-in-out infinite alternate; }
+@keyframes blink { from { stroke-opacity: 1; } to { stroke-opacity: .35; } }
+#layout text { fill: var(--ivory); font-family: var(--f-display); pointer-events: none; }
+#layout text.small { font-family: var(--f-body); font-weight: 700; letter-spacing: .08em; }
+#layout .gchip { pointer-events: none; }
+#layout .gchip text { font-family: var(--f-mono); font-weight: 600; fill: #fff; }
+#layout .gchip.ghost { opacity: .5; }
+#layout .gchip.lose { animation: sweep .5s ease forwards; }
+#layout .gchip.win circle.o { stroke: var(--good); stroke-width: 3; }
+@keyframes sweep { to { opacity: 0; } }
+#layout.locked { cursor: not-allowed; }
+#layout.locked .cell { opacity: .85; }
+.hoverline { font-size: .8rem; color: rgba(245,239,225,.75); text-align: center; margin: 0; min-height: 1.5em; font-variant-numeric: tabular-nums; }
+.hoverline b { color: var(--ivory); }
+
+.controls { width: 100%; display: grid; gap: 10px; justify-items: center; }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.act { min-width: 104px; padding: 11px 14px; border-radius: 10px; border: 1px solid rgba(245,239,225,.18); background: rgba(14,16,20,.78); color: var(--ivory); font-weight: 600; display: inline-flex; gap: 8px; align-items: center; justify-content: center; }
+.act kbd { font-family: var(--f-mono); font-size: .7rem; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+.act:hover:not(:disabled) { border-color: var(--brass); }
+.act:disabled { opacity: .32; cursor: not-allowed; }
+.act.primary { background: var(--brass); color: #1e1608; border-color: var(--brass); min-width: 140px; }
+.act.primary kbd { color: #3d2f12; border-color: rgba(30,22,8,.35); }
+.betrow { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
+.chip {
+  width: 50px; height: 50px; border-radius: 50%; border: 0; font-family: var(--f-mono); font-weight: 600; font-size: .85rem; color: #fff;
+  background: radial-gradient(circle, var(--cc) 0 52%, transparent 53%), repeating-conic-gradient(var(--cc) 0 30deg, #f5efe1 30deg 45deg);
+  box-shadow: 0 3px 0 rgba(0,0,0,.35);
+}
+.chip.light { color: #1b1d22; }
+.chip[aria-pressed="true"] { outline: 3px solid var(--brass); outline-offset: 2px; }
+.chip:disabled { opacity: .35; cursor: not-allowed; }
+.betval { font-family: var(--f-mono); font-size: 1.05rem; font-variant-numeric: tabular-nums; min-width: 96px; text-align: center; color: var(--ivory); }
+.betval small { display: block; font-family: var(--f-body); font-size: .66rem; text-transform: uppercase; letter-spacing: .12em; color: rgba(245,239,225,.6); }
+.hintline { font-size: .8rem; color: rgba(245,239,225,.62); text-align: center; margin: 0; }
+
+.coach { display: grid; gap: 12px; min-width: 0; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 10px; min-width: 0; }
+.panel h2 { font-size: .72rem; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); margin: 0; font-weight: 600; }
+.sit { font-family: var(--f-display); font-size: 1.3rem; line-height: 1.2; color: var(--ivory); text-wrap: balance; }
+.sit em { font-style: normal; color: var(--brass); }
+.step { font-size: .66rem; text-transform: uppercase; letter-spacing: .12em; font-weight: 700; color: var(--brass); }
+.reason { color: var(--text); font-size: .92rem; margin: 0; }
+.subtle { color: var(--muted); font-size: .85rem; margin: 0; }
+.evline { display: flex; flex-wrap: wrap; gap: 6px 14px; font-family: var(--f-mono); font-size: .82rem; font-variant-numeric: tabular-nums; }
+.evline span { color: var(--muted); font-family: var(--f-body); }
+.pos { color: var(--good); } .neg { color: var(--bad); } .zero { color: var(--even); }
+.fb { border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.fb p { margin: 0; font-size: .9rem; }
+.fb.ok { border-color: rgba(99,209,150,.45); }
+.fb.no { border-color: rgba(240,117,99,.55); }
+.fb strong { font-size: .95rem; }
+.fb.ok strong { color: var(--good); }
+.fb.no strong { color: var(--bad); }
+.fb.stop { border-color: var(--warn); background: rgba(242,189,87,.08); }
+.fb.stop strong { color: var(--warn); }
+.fb.tip { border-color: rgba(217,174,92,.45); }
+.fb.tip strong { color: var(--brass); }
+.fb-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.mini { border-radius: 8px; padding: 6px 12px; border: 1px solid var(--line); background: var(--panel); font-weight: 600; font-size: .85rem; }
+.mini.go { background: var(--brass); border-color: var(--brass); color: #1e1608; }
+.quiz { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.quiz button { border-radius: 8px; padding: 10px 8px; border: 1px solid var(--line); background: var(--panel); font-family: var(--f-mono); font-weight: 600; font-size: 1rem; font-variant-numeric: tabular-nums; display: flex; gap: 8px; justify-content: center; align-items: center; }
+.quiz button kbd { font-size: .66rem; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+.quiz button:hover:not(:disabled) { border-color: var(--brass); }
+.quiz button.right { border-color: var(--good); color: var(--good); }
+.quiz button.wrong { border-color: var(--bad); color: var(--bad); }
+.blist { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-size: .84rem; }
+.blist li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: baseline; padding-bottom: 5px; border-bottom: 1px solid var(--line); }
+.blist li:last-child { border-bottom: 0; padding-bottom: 0; }
+.blist .nm { color: var(--ivory); min-width: 0; overflow-wrap: anywhere; }
+.blist .nm small { display: block; color: var(--muted); font-size: .74rem; }
+.blist .amt { font-family: var(--f-mono); font-variant-numeric: tabular-nums; color: var(--ivory); }
+.blist .tag { font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; border-radius: 4px; padding: 1px 6px; color: var(--muted); background: var(--panel-2); white-space: nowrap; }
+.blist .tag.win { background: #1f5a3c; color: #c9f5dc; }
+.blist .tag.lose { background: #6a2a22; color: #ffd9d2; }
+.blist .tag.half { background: #2a3f62; color: #d6e6ff; }
+.blist .tag.bad { background: rgba(242,189,87,.16); color: var(--warn); }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.stat b { display: block; font-family: var(--f-mono); font-size: 1.1rem; font-variant-numeric: tabular-nums; color: var(--ivory); font-weight: 600; }
+.stat small { font-size: .66rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.cats { display: grid; gap: 6px; }
+.catrow { display: grid; grid-template-columns: 120px minmax(0, 1fr) 84px; gap: 8px; align-items: center; font-size: .8rem; }
+.catrow .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; position: relative; }
+.catrow .bar i { display: block; height: 100%; background: var(--good); }
+.catrow .bar u { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ivory); text-decoration: none; }
+.catrow span:last-child { font-family: var(--f-mono); text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mistakes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: .84rem; }
+.mistakes li { display: grid; gap: 1px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.mistakes li:last-child { border-bottom: 0; padding-bottom: 0; }
+.mistakes b { color: var(--ivory); font-weight: 600; }
+.mistakes span { color: var(--muted); }
+
+.ref { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; gap: 14px; min-width: 0; }
+.ref-head h2 { font-family: var(--f-display); font-weight: 400; font-size: 1.3rem; margin: 0; color: var(--ivory); }
+.ref-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.ref-grid h3 { font-size: .72rem; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); margin: 0 0 6px; font-weight: 600; }
+.ref-wide { grid-column: 1 / -1; overflow-x: auto; }
+#refBets { min-width: 600px; }
+table.st { width: 100%; border-collapse: separate; border-spacing: 0 3px; font-size: .88rem; }
+.st th { text-align: left; font-size: .66rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); font-weight: 600; padding: 0 10px 2px; white-space: nowrap; }
+.st td { background: var(--panel-2); padding: 7px 10px; vertical-align: top; }
+.st td:first-child { border-radius: 6px 0 0 6px; color: var(--ivory); }
+.st td:last-child { border-radius: 0 6px 6px 0; }
+.st td.num, .st th.num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.st td.bad { color: var(--bad); } .st td.best { color: var(--good); }
+.st tr.now td { background: rgba(217,174,92,.16); }
+.st td small { color: var(--muted); display: block; font-size: .76rem; }
+.notes { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: .88rem; color: var(--text); }
+.notes b { color: var(--ivory); }
+.rules-note { color: var(--muted); font-size: .84rem; margin: 0; max-width: 80ch; }
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ivory); color: var(--rail); font-weight: 600; padding: 8px 16px; border-radius: 999px; box-shadow: 0 6px 20px rgba(0,0,0,.4); z-index: 20; max-width: calc(100% - 32px); text-align: center; }
+@media (max-width: 520px) {
+  .act { min-width: 0; flex: 1 1 28%; padding: 11px 8px; }
+  .act.primary { flex-basis: 100%; }
+  .act kbd { display: none; }
+  .brand h1 { font-size: 1.3rem; }
+  .brand span { display: none; }
+  .chip { width: 46px; height: 46px; }
+  .catrow { grid-template-columns: 96px minmax(0, 1fr) 80px; font-size: .76rem; }
+  .ref-grid { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><h1>Roulette Trainer</h1><span>Learn the bets, the payouts and the edge, spin by spin.</span></div>
+    <div class="meters" id="meters"></div>
+    <button class="btn-ghost" id="toggleSettings" aria-expanded="false" aria-controls="settings">Trainer settings</button>
+  </header>
+
+  <section class="settings" id="settings" hidden aria-label="Trainer settings">
+    <label for="optWheel">Wheel
+      <select id="optWheel">
+        <option value="european">European · single zero</option>
+        <option value="american">American · double zero</option>
+        <option value="french">French · single zero, La Partage</option>
+      </select>
+    </label>
+    <label for="optMode">Practice
+      <select id="optMode">
+        <option value="free">Free play</option>
+        <option value="quiz">Free play + quiz me on my payouts</option>
+        <option value="drill">Dealer drill: figure the payout</option>
+      </select>
+    </label>
+    <label for="optCoach">Coach style
+      <select id="optCoach"><option value="stop">Stop me before a bad bet</option><option value="review">Explain after the spin</option></select>
+    </label>
+    <label for="optPace">Pace
+      <select id="optPace">
+        <option value="casino">Casino timing (about 14 s)</option>
+        <option value="quick">Quick (about 6 s)</option>
+        <option value="turbo">Turbo (about 3 s)</option>
+      </select>
+    </label>
+    <label for="optSound">Sound
+      <select id="optSound"><option value="on">Ball and table sounds</option><option value="off">Off</option></select>
+    </label>
+    <div class="row-actions">
+      <button class="btn-ghost" id="resetStats">Reset stats</button>
+      <button class="btn-ghost" id="resetBank">Reset bankroll</button>
+    </div>
+  </section>
+
+  <div class="layout">
+    <section class="table" aria-label="Roulette table">
+      <div class="wheelzone">
+        <div class="wheelbox">
+          <canvas id="wheel" aria-label="Roulette wheel" role="img"></canvas>
+          <div class="wheeltag" id="wheeltag"></div>
+        </div>
+        <div class="side">
+          <div class="bignum" aria-live="polite">
+            <div class="ball" id="lastBall">–</div>
+            <div class="props" id="lastProps"><b>No spins yet</b>Results show here and on the board.</div>
+          </div>
+          <div class="timing" aria-hidden="true">
+            <div class="tl" id="tl"></div>
+            <div class="tlab" id="tlab"><span data-p="bet">Bets</span><span data-p="nmb">No more bets</span><span data-p="drop">Drop</span><span data-p="res">Result</span></div>
+          </div>
+          <div class="board" aria-label="Recent results">
+            <h3><span>Last results</span><span id="histCount"></span></h3>
+            <div class="hist" id="hist"></div>
+            <div class="splits" id="splits"></div>
+            <div class="splitlab" id="splitlab"></div>
+          </div>
+        </div>
+      </div>
+      <div class="message" id="message" role="status" aria-live="polite"></div>
+      <div class="layoutwrap">
+        <svg id="layout" role="group" aria-label="Betting layout"></svg>
+      </div>
+      <p class="hoverline" id="hoverline"></p>
+      <div class="controls" id="controls"></div>
+    </section>
+
+    <aside class="coach" aria-label="Coach">
+      <div class="panel" id="coachNow"></div>
+      <div class="panel" id="coachBets"></div>
+      <div class="panel" id="coachStats"></div>
+      <div class="panel" id="coachMistakes"></div>
+    </aside>
+  </div>
+
+  <section class="ref" aria-label="Bet reference">
+    <div class="ref-head"><h2>Bets, payouts and the edge</h2></div>
+    <div class="ref-grid">
+      <div class="ref-wide"><h3>Every bet on the layout</h3><table class="st" id="refBets"></table></div>
+      <div><h3>Pick your wheel</h3><table class="st" id="refWheels"></table></div>
+      <div><h3>How a spin runs</h3><ol class="notes" id="refTiming"></ol></div>
+      <div><h3>What doesn't work</h3><ul class="notes" id="refMyths"></ul></div>
+    </div>
+    <p class="rules-note">Every roulette bet pays as if the wheel had 36 pockets. The zero (and double zero) are the extra pockets, and that gap is the house edge. On a single-zero wheel every bet costs 2.70% of what you stake; on a double-zero wheel it is 5.26%, and the five-number top line is 7.89%. Under La Partage, an even-money bet loses only half when the ball lands on zero, which cuts its edge to 1.35%. Tap a number for a straight-up bet, a line between two numbers for a split, a corner for four numbers, the outer edge of a row for a street, and the outer edge between two rows for a six line. Right-click a bet to take a chip off.</p>
+  </section>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+// ---------- pure game logic (no DOM) ----------
+const RL = (() => {
+  const DZ = 37; // internal id for 00
+  const RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
+  const SEQ_EU = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
+  const SEQ_US = [0, 28, 9, 26, 30, 11, 7, 20, 32, 17, 5, 22, 34, 15, 3, 24, 36, 13, 1, DZ, 27, 10, 25, 29, 12, 8, 19, 31, 18, 6, 21, 33, 16, 4, 23, 35, 14, 2];
+  const WHEELS = {
+    european: { id: 'european', name: 'European', short: 'Single zero', seq: SEQ_EU, partage: false, zeros: [0] },
+    american: { id: 'american', name: 'American', short: 'Double zero', seq: SEQ_US, partage: false, zeros: [0, DZ] },
+    french: { id: 'french', name: 'French', short: 'Single zero · La Partage', seq: SEQ_EU, partage: true, zeros: [0] }
+  };
+  const PAYS = { straight: 35, split: 17, street: 11, trio: 11, corner: 8, first4: 8, topline: 6, sixline: 5, column: 2, dozen: 2, red: 1, black: 1, odd: 1, even: 1, low: 1, high: 1 };
+  const EVEN_MONEY = new Set(['red', 'black', 'odd', 'even', 'low', 'high']);
+  const OUTSIDE = new Set(['column', 'dozen', ...EVEN_MONEY]);
+  const KIND_NAME = { straight: 'Straight up', split: 'Split', street: 'Street', trio: 'Trio', corner: 'Corner', first4: 'First four', topline: 'Top line', sixline: 'Six line', column: 'Column', dozen: 'Dozen', red: 'Red', black: 'Black', odd: 'Odd', even: 'Even', low: 'Low 1–18', high: 'High 19–36' };
+  const lab = (n) => n === DZ ? '00' : String(n);
+  const color = (n) => (n === 0 || n === DZ) ? 'green' : RED.has(n) ? 'red' : 'black';
+  const num = (s, r) => 3 * s + r + 1;
+  const ORD = ['1st', '2nd', '3rd'];
+
+  function key(kind, nums) { return kind + ':' + [...nums].sort((a, b) => a - b).join('-'); }
+  function mk(kind, nums, u, v, extra) {
+    const b = { kind, nums: [...nums].sort((a, b2) => (a === DZ ? -0.5 : a) - (b2 === DZ ? -0.5 : b2)), u, v, ...(extra || {}) };
+    b.key = key(kind, nums);
+    return b;
+  }
+  // Every bet spot on a layout, with its chip position in layout units: u runs along the 12 streets (zero at u<0, columns at u 12-13), v across the 3 rows (row 0 holds 1, 4, 7...), outside bets at v<0.
+  function spots(w) {
+    const out = [];
+    for (let s = 0; s < 12; s++) for (let r = 0; r < 3; r++) out.push(mk('straight', [num(s, r)], s + .5, r + .5));
+    if (w.zeros.length === 1) out.push(mk('straight', [0], -.5, 1.5));
+    else { out.push(mk('straight', [0], -.5, .75)); out.push(mk('straight', [DZ], -.5, 2.25)); }
+    for (let s = 0; s < 12; s++) for (let r = 0; r < 3; r++) {
+      if (s < 11) out.push(mk('split', [num(s, r), num(s + 1, r)], s + 1, r + .5));
+      if (r < 2) out.push(mk('split', [num(s, r), num(s, r + 1)], s + .5, r + 1));
+      if (s < 11 && r < 2) out.push(mk('corner', [num(s, r), num(s + 1, r), num(s, r + 1), num(s + 1, r + 1)], s + 1, r + 1));
+    }
+    for (let s = 0; s < 12; s++) {
+      out.push(mk('street', [num(s, 0), num(s, 1), num(s, 2)], s + .5, 0));
+      if (s < 11) out.push(mk('sixline', [num(s, 0), num(s, 1), num(s, 2), num(s + 1, 0), num(s + 1, 1), num(s + 1, 2)], s + 1, 0));
+    }
+    if (w.zeros.length === 1) {
+      out.push(mk('split', [0, 1], 0, .5), mk('split', [0, 2], 0, 1.5), mk('split', [0, 3], 0, 2.5));
+      out.push(mk('trio', [0, 1, 2], 0, 1), mk('trio', [0, 2, 3], 0, 2));
+      out.push(mk('first4', [0, 1, 2, 3], 0, 0));
+    } else {
+      out.push(mk('split', [0, 1], 0, .5), mk('split', [0, 2], 0, 1.25), mk('split', [DZ, 2], 0, 1.75), mk('split', [DZ, 3], 0, 2.5));
+      out.push(mk('split', [0, DZ], -.5, 1.5));
+      out.push(mk('trio', [0, 1, 2], 0, 1), mk('trio', [DZ, 2, 3], 0, 2), mk('trio', [0, DZ, 2], 0, 1.5));
+      out.push(mk('topline', [0, DZ, 1, 2, 3], 0, 0));
+    }
+    for (let r = 0; r < 3; r++) out.push(mk('column', Array.from({ length: 12 }, (_, s) => num(s, r)), 12.5, r + .5, { idx: r }));
+    for (let d = 0; d < 3; d++) out.push(mk('dozen', Array.from({ length: 12 }, (_, i) => 12 * d + i + 1), 4 * d + 2, -.6, { idx: d }));
+    const all = Array.from({ length: 36 }, (_, i) => i + 1);
+    const EM = [['low', all.filter((n) => n <= 18)], ['even', all.filter((n) => n % 2 === 0)], ['red', all.filter((n) => RED.has(n))], ['black', all.filter((n) => !RED.has(n))], ['odd', all.filter((n) => n % 2 === 1)], ['high', all.filter((n) => n >= 19)]];
+    EM.forEach(([k, nums], i) => out.push(mk(k, nums, 2 * i + 1, -1.5, { idx: i })));
+    return out;
+  }
+  const SPOTS = {};
+  for (const id in WHEELS) { const m = new Map(); for (const b of spots(WHEELS[id])) m.set(b.key, b); SPOTS[id] = m; }
+
+  // Which bet a point on the layout means. t is how close to a line counts as "on the line".
+  function hit(w, u, v) {
+    const t = .25, us = w.zeros.length === 2;
+    const k = (kind, nums) => key(kind, nums);
+    if (u >= 12 && u < 13 && v >= 0 && v < 3) return k('column', Array.from({ length: 12 }, (_, s) => num(s, Math.floor(v))));
+    if (u >= 0 && u < 12 && v >= -1 && v < -.2) { const d = Math.floor(u / 4); return k('dozen', Array.from({ length: 12 }, (_, i) => 12 * d + i + 1)); }
+    if (u >= 0 && u < 12 && v >= -2 && v < -1) { const i = Math.floor(u / 2); return [...SPOTS[w.id].values()].find((b) => b.idx === i && EVEN_MONEY.has(b.kind)).key; }
+    if (u >= -t && u < 12 && v >= -.2 && v < .2) {
+      const s = Math.max(0, Math.floor(u)), fu = u - Math.floor(u);
+      if (u < t) return us ? k('topline', [0, DZ, 1, 2, 3]) : k('first4', [0, 1, 2, 3]);
+      if (fu < t) return k('sixline', [num(s - 1, 0), num(s - 1, 1), num(s - 1, 2), num(s, 0), num(s, 1), num(s, 2)]);
+      if (fu > 1 - t && s < 11) return k('sixline', [num(s, 0), num(s, 1), num(s, 2), num(s + 1, 0), num(s + 1, 1), num(s + 1, 2)]);
+      return k('street', [num(s, 0), num(s, 1), num(s, 2)]);
+    }
+    if (u >= -1 && u < -t && v >= 0 && v < 3) {
+      if (us && Math.abs(v - 1.5) < .18) return k('split', [0, DZ]);
+      return k('straight', [us ? (v < 1.5 ? 0 : DZ) : 0]);
+    }
+    if (u >= -t && u < 12 && v >= .2 && v < 3) {
+      const r = Math.floor(v), fv = v - r;
+      let s = Math.floor(u), fu = u - s;
+      let du = 0, dv = 0;
+      if (u < t) { s = 0; du = -1; } else { du = fu < t ? -1 : fu > 1 - t ? 1 : 0; }
+      if (s === 11 && du === 1) du = 0;
+      dv = fv < t ? -1 : fv > 1 - t ? 1 : 0;
+      if (r === 0 && dv === -1) dv = 0;
+      if (r === 2 && dv === 1) dv = 0;
+      if (s === 0 && du === -1) {
+        if (us) {
+          if (Math.abs(v - 1.5) < .15) return k('trio', [0, DZ, 2]);
+          if (dv) { const rows = [r, r + dv].sort(); return rows[0] === 0 ? k('trio', [0, 1, 2]) : k('trio', [DZ, 2, 3]); }
+          if (r === 0) return k('split', [0, 1]);
+          if (r === 2) return k('split', [DZ, 3]);
+          return v < 1.5 ? k('split', [0, 2]) : k('split', [DZ, 2]);
+        }
+        if (dv) return k('trio', [0, num(0, r), num(0, r + dv)]);
+        return k('split', [0, num(0, r)]);
+      }
+      if (du && dv) return k('corner', [num(s, r), num(s + du, r), num(s, r + dv), num(s + du, r + dv)]);
+      if (du) return k('split', [num(s, r), num(s + du, r)]);
+      if (dv) return k('split', [num(s, r), num(s, r + dv)]);
+      return k('straight', [num(s, r)]);
+    }
+    return null;
+  }
+
+  function name(b) {
+    if (b.kind === 'column') return ORD[b.idx] + ' column';
+    if (b.kind === 'dozen') return ORD[b.idx] + ' dozen (' + (12 * b.idx + 1) + '–' + (12 * b.idx + 12) + ')';
+    if (OUTSIDE.has(b.kind)) return KIND_NAME[b.kind];
+    if (b.kind === 'straight') return 'Straight up ' + lab(b.nums[0]);
+    if (b.kind === 'sixline') return 'Six line ' + b.nums[0] + '–' + b.nums[5];
+    if (b.kind === 'street') return 'Street ' + b.nums[0] + '–' + b.nums[2];
+    if (b.kind === 'trio' && b.nums.includes(DZ) && b.nums.includes(0)) return 'Basket 0–00–2';
+    return KIND_NAME[b.kind] + ' ' + b.nums.map(lab).join('–');
+  }
+  const N = (w) => w.seq.length;
+  function edge(kind, n, w) { // house edge as a fraction of the stake
+    const p = n / N(w);
+    let ev = p * (PAYS[kind] + 1) - 1;
+    if (w.partage && EVEN_MONEY.has(kind)) ev += 0.5 / N(w);
+    return -ev;
+  }
+  function returned(b, win, w) { // stake + winnings handed back, or the half back under La Partage
+    if (b.nums.includes(win)) return b.amt * (PAYS[b.kind] + 1);
+    if (w.partage && EVEN_MONEY.has(b.kind) && win === 0) return b.amt / 2;
+    return 0;
+  }
+  function trueOdds(n, w) { // "against : for", reduced
+    const a = N(w) - n, g = gcd(a, n);
+    return [a / g, n / g];
+  }
+  function gcd(a, b) { return b ? gcd(b, a % b) : a; }
+  function describe(n) {
+    if (n === 0 || n === DZ) return { title: lab(n) + ' Green', line: 'Zero pocket. Every outside bet loses' };
+    const p = [color(n) === 'red' ? 'Red' : 'Black', n % 2 ? 'Odd' : 'Even', n <= 18 ? 'Low (1–18)' : 'High (19–36)'];
+    const d = ORD[Math.floor((n - 1) / 12)] + ' dozen', c = ORD[(n - 1) % 3] + ' column';
+    return { title: n + ' ' + p[0], line: p.slice(1).join(' · ') + ' · ' + d + ' · ' + c };
+  }
+  return { DZ, RED, WHEELS, PAYS, EVEN_MONEY, OUTSIDE, KIND_NAME, SPOTS, lab, color, hit, name, edge, returned, trueOdds, describe, N };
+})();
+</script>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const KEY = 'roulette-trainer-v1';
+  const CHIPS = [[1, '#e7e1d1', true], [5, '#b23a3a'], [25, '#2f7d5b'], [100, '#2a2d33'], [500, '#6b3fa0']];
+  const LIMIT_IN = 100, LIMIT_OUT = 1000;
+  const PACES = {
+    casino: { T: 14, T1: 9, Td: .5, nmb: 7, V: 17, V1: 8 },
+    quick: { T: 6.4, T1: 3.6, Td: .4, nmb: 0, V: 17, V1: 8 },
+    turbo: { T: 3, T1: 1.6, Td: .3, nmb: 0, V: 17, V1: 7 }
+  };
+  const newStats = () => ({ spins: 0, wagered: 0, returned: 0, theo: 0, biggest: 0, colors: { red: 0, black: 0, green: 0 }, kinds: {}, quiz: { n: 0, ok: 0 }, history: [], flags: [] });
+  const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } })();
+  const O = Object.assign({ wheel: 'european', mode: 'free', coach: 'stop', pace: 'casino', sound: 'on', chip: 5 }, saved && saved.O);
+  let stats = Object.assign(newStats(), saved && saved.stats);
+  let bankroll = saved && typeof saved.bankroll === 'number' ? saved.bankroll : 1000;
+  let lastBets = (saved && saved.lastBets) || [];
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ O, stats, bankroll, lastBets })); } catch (e) {} };
+
+  const W = () => RL.WHEELS[O.wheel];
+  // S: the live round.
+  const S = { bets: new Map(), undo: [], phase: 'bet', result: null, outcome: null, message: '', tone: '', drill: null, quiz: null, stopShown: null, chase: 0, prevEM: null, reviewTips: [] };
+
+  function money(n) { return '$' + (Number.isInteger(n) ? n.toLocaleString('en-US') : n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })); }
+  const signed = (n) => Math.abs(n) < .005 ? '$0' : (n > 0 ? '+' : '−') + money(Math.round(Math.abs(n) * 100) / 100);
+  const pct = (x, d = 2) => (x * 100).toFixed(d) + '%';
+  const total = () => [...S.bets.values()].reduce((a, b) => a + b.amt, 0);
+  const isDrill = () => O.mode === 'drill';
+  function toast(msg) {
+    const t = $('#toast'); t.textContent = msg; t.hidden = false;
+    clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 2600);
+  }
+  function rand() { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; }
+  const pick = (arr) => arr[Math.floor(rand() * arr.length)];
+
+  // ---------- sound (Web Audio, starts on first spin) ----------
+  const Snd = (() => {
+    let ac = null, roll = null, rollGain = null, noise = null;
+    function init() {
+      if (ac || O.sound !== 'on') return;
+      try {
+        ac = new (window.AudioContext || window.webkitAudioContext)();
+        noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+        const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      } catch (e) { ac = null; }
+    }
+    function startRoll() {
+      init(); if (!ac || O.sound !== 'on') return;
+      stopRoll();
+      roll = ac.createBufferSource(); roll.buffer = noise; roll.loop = true;
+      const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = .8;
+      rollGain = ac.createGain(); rollGain.gain.value = 0;
+      roll.connect(bp).connect(rollGain).connect(ac.destination); roll.start();
+    }
+    function setRoll(level, freq) { if (rollGain) { rollGain.gain.setTargetAtTime(level * .05, ac.currentTime, .05); } }
+    function stopRoll() { if (roll) { try { roll.stop(); } catch (e) {} roll = null; rollGain = null; } }
+    function click(vol = 1, f = 2600) {
+      if (!ac || O.sound !== 'on') return;
+      const s = ac.createBufferSource(); s.buffer = noise;
+      const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 6;
+      const g = ac.createGain(); const t = ac.currentTime;
+      g.gain.setValueAtTime(.35 * vol, t); g.gain.exponentialRampToValueAtTime(.001, t + .05);
+      s.connect(bp).connect(g).connect(ac.destination); s.start(t, Math.random()); s.stop(t + .06);
+    }
+    function chips() { for (let i = 0; i < 3; i++) setTimeout(() => click(.5, 3800 + i * 300), i * 45); }
+    return { init, startRoll, setRoll, stopRoll, click, chips };
+  })();
+
+  // ---------- wheel (canvas) ----------
+  const Wheel = (() => {
+    const cv = $('#wheel'), ctx = cv.getContext('2d');
+    let size = 0, dpr = 1, bowl = null, rotor = null, rotorFor = '';
+    // Rotor angle is a function of time: w0 at t0, spinning at om0 and easing to the idle speed omI over tau seconds.
+    const rot = { t0: performance.now() / 1000, w0: 0, om0: .9, omI: .9, tau: 8 };
+    const ball = { on: false, plan: null };
+    let lastBounce = 0, events = null;
+    const R_TRACK = .872, R_DEFL = .765, R_POCKET = .545;
+
+    function rotorAngle(t) { const dt = t - rot.t0; return rot.w0 + rot.omI * dt + (rot.om0 - rot.omI) * rot.tau * (1 - Math.exp(-dt / rot.tau)); }
+    function rotorSpeed(t) { const dt = t - rot.t0; return rot.omI + (rot.om0 - rot.omI) * Math.exp(-dt / rot.tau); }
+    function kick(t, om) { rot.w0 = rotorAngle(t); rot.om0 = om; rot.t0 = t; }
+
+    function resize() {
+      const css = cv.getBoundingClientRect().width || 300;
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      const px = Math.round(css * dpr);
+      if (px === size && rotorFor === O.wheel) return;
+      size = px; cv.width = cv.height = px;
+      bowl = drawBowl(px); rotor = drawRotor(px); rotorFor = O.wheel;
+    }
+    function off(px) { const c = document.createElement('canvas'); c.width = c.height = px; return c; }
+    function drawBowl(px) {
+      const c = off(px), g = c.getContext('2d'), R = px / 2 * .985, cx = px / 2;
+      g.translate(cx, cx);
+      let gr = g.createRadialGradient(0, 0, R * .9, 0, 0, R);
+      gr.addColorStop(0, '#2b1a10'); gr.addColorStop(.35, '#6e4426'); gr.addColorStop(.75, '#8a5a33'); gr.addColorStop(1, '#3a2414');
+      g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.fill();
+      gr = g.createRadialGradient(0, 0, R * .8, 0, 0, R * .93);
+      gr.addColorStop(0, '#1c120b'); gr.addColorStop(.55, '#4b3020'); gr.addColorStop(.85, '#6b4529'); gr.addColorStop(1, '#22150c');
+      g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R * .93, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(255,230,190,.18)'; g.lineWidth = R * .006; g.beginPath(); g.arc(0, 0, R * .905, 0, Math.PI * 2); g.stroke();
+      gr = g.createRadialGradient(0, 0, R * .7, 0, 0, R * .81);
+      gr.addColorStop(0, '#2a2018'); gr.addColorStop(1, '#4a3a2b');
+      g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R * .81, 0, Math.PI * 2); g.fill();
+      for (let i = 0; i < 8; i++) { // ball deflectors
+        g.save(); g.rotate(i * Math.PI / 4 + Math.PI / 8);
+        g.translate(0, -R * R_DEFL);
+        g.fillStyle = '#d9ae5c'; g.strokeStyle = '#7a5d2a'; g.lineWidth = R * .004;
+        g.beginPath();
+        if (i % 2) { g.moveTo(0, -R * .03); g.lineTo(R * .012, 0); g.lineTo(0, R * .03); g.lineTo(-R * .012, 0); }
+        else { g.moveTo(-R * .03, 0); g.lineTo(0, -R * .012); g.lineTo(R * .03, 0); g.lineTo(0, R * .012); }
+        g.closePath(); g.fill(); g.stroke(); g.restore();
+      }
+      return c;
+    }
+    function drawRotor(px) {
+      const w = W(), n = w.seq.length, step = Math.PI * 2 / n;
+      const c = off(px), g = c.getContext('2d'), R = px / 2 * .985, cx = px / 2;
+      g.translate(cx, cx);
+      const COL = { red: '#b4232c', black: '#17191e', green: '#1d7a4a' }, DEEP = { red: '#6d1218', black: '#0b0c0f', green: '#0f4a2b' };
+      for (let i = 0; i < n; i++) {
+        const a0 = -Math.PI / 2 + (i - .5) * step, a1 = a0 + step, col = RL.color(w.seq[i]);
+        g.fillStyle = COL[col]; g.beginPath(); g.arc(0, 0, R * .71, a0, a1); g.arc(0, 0, R * .6, a1, a0, true); g.closePath(); g.fill();
+        g.fillStyle = DEEP[col]; g.beginPath(); g.arc(0, 0, R * .6, a0, a1); g.arc(0, 0, R * .475, a1, a0, true); g.closePath(); g.fill();
+      }
+      g.strokeStyle = '#d7d2c4'; g.lineWidth = R * .006;
+      for (let i = 0; i < n; i++) { // frets
+        const a = -Math.PI / 2 + (i - .5) * step;
+        g.beginPath(); g.moveTo(Math.cos(a) * R * .475, Math.sin(a) * R * .475); g.lineTo(Math.cos(a) * R * .71, Math.sin(a) * R * .71); g.stroke();
+      }
+      g.strokeStyle = '#c9a25a'; g.lineWidth = R * .01;
+      [.71, .6, .475].forEach((r) => { g.beginPath(); g.arc(0, 0, R * r, 0, Math.PI * 2); g.stroke(); });
+      g.fillStyle = '#f5efe1'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = `600 ${Math.round(R * (n > 37 ? .062 : .066))}px "Instrument Sans", system-ui, sans-serif`;
+      for (let i = 0; i < n; i++) {
+        g.save(); g.rotate(i * step); g.translate(0, -R * .655); g.fillText(RL.lab(w.seq[i]), 0, 0); g.restore();
+      }
+      let gr = g.createRadialGradient(-R * .1, -R * .1, R * .05, 0, 0, R * .475);
+      gr.addColorStop(0, '#9b6a3d'); gr.addColorStop(.6, '#6e4426'); gr.addColorStop(1, '#3e2716');
+      g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R * .468, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(217,174,92,.55)'; g.lineWidth = R * .008;
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.beginPath(); g.moveTo(Math.cos(a) * R * .2, Math.sin(a) * R * .2); g.lineTo(Math.cos(a) * R * .44, Math.sin(a) * R * .44); g.stroke(); }
+      gr = g.createRadialGradient(-R * .04, -R * .05, R * .01, 0, 0, R * .18);
+      gr.addColorStop(0, '#fff3cf'); gr.addColorStop(.45, '#d9ae5c'); gr.addColorStop(1, '#6b4f1f');
+      g.fillStyle = gr; g.lineWidth = R * .05; g.lineCap = 'round'; g.strokeStyle = '#c99d4f';
+      for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * R * .3, Math.sin(a) * R * .3); g.stroke(); g.beginPath(); g.arc(Math.cos(a) * R * .3, Math.sin(a) * R * .3, R * .03, 0, Math.PI * 2); g.fill(); }
+      g.beginPath(); g.arc(0, 0, R * .11, 0, Math.PI * 2); g.fill();
+      return c;
+    }
+
+    // Plan a spin that lands on target. The ball's angle relative to the rotor is phi(t); it slows on the track, drops at T1, hits a deflector, bounces over the frets and stops at T in the target pocket.
+    function plan(target, pace) {
+      const P = PACES[pace], w = W(), n = w.seq.length, step = Math.PI * 2 / n;
+      const now = performance.now() / 1000;
+      kick(now, 2.5 + rand() * .4);
+      const idx = w.seq.indexOf(target);
+      const phiT = -Math.PI / 2 + idx * step + (rand() - .5) * .3 * step;
+      const D1 = (P.V + P.V1) / 2 * P.T1, tail = P.T - P.T1;
+      const phi0 = phiT + D1 + P.V1 * tail / 3;
+      const jit = [0, 1, 2].map(() => ({ a: (rand() - .5) * step * 1.6, m: 1 + Math.floor(rand() * 3) }));
+      ball.plan = { start: now, P, phi0, phiT, D1, tail, jit, bounces: 2.5 + Math.floor(rand() * 2) };
+      ball.on = true; lastBounce = 0;
+      return ball.plan;
+    }
+    function phiAt(pl, t) {
+      const { P, phi0, D1, tail, jit } = pl;
+      if (t <= P.T1) return phi0 - (P.V * t - (P.V - P.V1) * t * t / (2 * P.T1));
+      if (t >= P.T) return pl.phiT;
+      const x = (t - P.T1) / tail;
+      let j = 0; for (const k of jit) j += k.a * Math.sin(Math.PI * x * k.m) * (1 - x) * (1 - x) * Math.min(1, x * 6);
+      return phi0 - D1 - P.V1 * tail * (1 - Math.pow(1 - x, 3)) / 3 + j;
+    }
+    function rAt(pl, t) {
+      const { P } = pl;
+      if (t <= P.T1) return R_TRACK + .004 * Math.sin(t * 9);
+      if (t <= P.T1 + P.Td) { const y = (t - P.T1) / P.Td; return R_TRACK - (R_TRACK - R_DEFL) * y * y; }
+      if (t >= P.T) return R_POCKET;
+      const z = (t - P.T1 - P.Td) / (P.T - P.T1 - P.Td);
+      return R_POCKET + (R_DEFL - R_POCKET) * (1 - z) * Math.exp(-2.6 * z) * Math.abs(Math.cos(Math.PI * pl.bounces * z));
+    }
+    // Which pocket a relative angle sits in.
+    function pocketAt(phi) { const w = W(), n = w.seq.length, step = Math.PI * 2 / n; let i = Math.round((phi + Math.PI / 2) / step) % n; if (i < 0) i += n; return w.seq[i]; }
+
+    function draw() {
+      resize();
+      const t = performance.now() / 1000, px = size, R = px / 2 * .985, cx = px / 2;
+      ctx.clearRect(0, 0, px, px);
+      ctx.drawImage(bowl, 0, 0);
+      const wa = rotorAngle(t);
+      ctx.save(); ctx.translate(cx, cx); ctx.rotate(wa); ctx.drawImage(rotor, -cx, -cx); ctx.restore();
+      if (ball.on && ball.plan) {
+        const pl = ball.plan, bt = t - pl.start;
+        const phi = phiAt(pl, bt), r = rAt(pl, bt), a = wa + phi;
+        const x = cx + Math.cos(a) * R * r, y = cx + Math.sin(a) * R * r, br = R * .034;
+        ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.arc(x + br * .35, y + br * .45, br, 0, Math.PI * 2); ctx.fill();
+        const gr = ctx.createRadialGradient(x - br * .4, y - br * .4, br * .1, x, y, br);
+        gr.addColorStop(0, '#ffffff'); gr.addColorStop(.6, '#e9e6de'); gr.addColorStop(1, '#9d978a');
+        ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, br, 0, Math.PI * 2); ctx.fill();
+        if (events) tickEvents(pl, bt, r);
+      }
+    }
+    function tickEvents(pl, bt, r) {
+      const P = pl.P;
+      if (bt < P.T1) { const speed = Math.abs(P.V - (P.V - P.V1) * bt / P.T1); Snd.setRoll(Math.min(1, speed / 14)); }
+      else Snd.setRoll(0);
+      if (!events.drop && bt >= P.T1) { events.drop = true; events.onPhase('drop'); }
+      if (!events.defl && bt >= P.T1 + P.Td) { events.defl = true; Snd.click(1, 1800); }
+      if (bt > P.T1 + P.Td && bt < P.T) {
+        const z = (bt - P.T1 - P.Td) / (P.T - P.T1 - P.Td), cyc = Math.floor(pl.bounces * z + .5);
+        if (cyc > lastBounce) { lastBounce = cyc; Snd.click(Math.max(.25, 1 - z), 2400 + rand() * 900); }
+        if (r - R_POCKET < .012 && rand() < .08) Snd.click(.2, 3200);
+      }
+      if (!events.done && bt >= P.T) { events.done = true; Snd.stopRoll(); Snd.click(.5, 2000); events.onDone(); }
+      if (events.nmbAt != null && !events.nmb && bt >= events.nmbAt) { events.nmb = true; events.onPhase('nmb'); }
+      events.onTick(bt / P.T);
+    }
+    function spin(target, pace, cb) {
+      const pl = plan(target, pace);
+      events = Object.assign({ drop: false, defl: false, done: false, nmb: false, nmbAt: pl.P.nmb || null }, cb);
+      Snd.startRoll(); Snd.click(.7, 1500);
+      return pl;
+    }
+    function settledPocket() { // what the drawing shows at rest, used to self-check
+      return ball.plan ? pocketAt(phiAt(ball.plan, ball.plan.P.T + 1)) : null;
+    }
+    function loop() { if (!document.hidden) draw(); requestAnimationFrame(loop); }
+    function reset() { ball.on = false; ball.plan = null; rotorFor = ''; events = null; }
+    window.addEventListener('resize', () => { size = 0; });
+    return { loop, spin, reset, settledPocket, pocketAt, phiAt, rotorSpeed, rot, invalidate: () => { rotorFor = ''; } };
+  })();
+
+  // ---------- betting layout (SVG) ----------
+  const Lay = (() => {
+    const svg = $('#layout');
+    let vert = false, geo = null;
+    const NS = 'http://www.w3.org/2000/svg';
+    // Piecewise axes: a(u) along the streets, b(v) across the rows and outside strips.
+    function setGeo() {
+      vert = matchMedia('(max-width: 600px)').matches;
+      geo = vert ? { Z: 46, S: 40, K: 42, O: 44, Rr: 72, M: 3 } : { Z: 42, S: 46, K: 48, O: 42, Rr: 54, M: 3 };
+      const { Z, S, K, O: Oo, Rr, M } = geo;
+      geo.A = Z + 12 * S + K; geo.B = 2 * Oo + 3 * Rr;
+      geo.w = (vert ? geo.B : geo.A) + 2 * M; geo.h = (vert ? geo.A : geo.B) + 2 * M;
+    }
+    const a = (u) => { const { Z, S, K } = geo; return u < 0 ? (u + 1) * Z : u < 12 ? Z + u * S : Z + 12 * S + (u - 12) * K; };
+    const b = (v) => { const { O: Oo, Rr } = geo; return v < 0 ? (v + 2) * Oo : 2 * Oo + v * Rr; };
+    const ai = (x) => { const { Z, S, K } = geo; return x < Z ? x / Z - 1 : x < Z + 12 * S ? (x - Z) / S : 12 + (x - Z - 12 * S) / K; };
+    const bi = (y) => { const { O: Oo, Rr } = geo; return y < 2 * Oo ? y / Oo - 2 : (y - 2 * Oo) / Rr; };
+    function xy(u, v) { return vert ? [geo.M + b(v), geo.M + a(u)] : [geo.M + a(u), geo.M + geo.B - b(v)]; }
+    function uv(x, y) { return vert ? [ai(y - geo.M), bi(x - geo.M)] : [ai(x - geo.M), bi(geo.M + geo.B - y)]; }
+    function rect(u0, u1, v0, v1) { const [x0, y0] = xy(u0, v0), [x1, y1] = xy(u1, v1); return { x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.abs(x1 - x0), h: Math.abs(y1 - y0) }; }
+    function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+    function text(str, cx, cy, size, parent, opts = {}) {
+      const t = el('text', { x: cx, y: cy, 'font-size': size, 'text-anchor': 'middle', 'dominant-baseline': 'central', class: opts.cls || '' }, parent);
+      if (opts.rot) t.setAttribute('transform', `rotate(${opts.rot} ${cx} ${cy})`);
+      if (opts.fill) t.setAttribute('style', 'fill:' + opts.fill);
+      t.textContent = str; return t;
+    }
+    let gCov, gChips, gGhost, gWin, cellRects = new Map();
+    function build() {
+      setGeo();
+      svg.innerHTML = '';
+      svg.setAttribute('viewBox', `0 0 ${geo.w} ${geo.h}`);
+      svg.setAttribute('class', vert ? 'v' : 'h');
+      cellRects = new Map();
+      const g = el('g', {}, svg);
+      const w = W(), us = w.zeros.length === 2;
+      const cell = (u0, u1, v0, v1, cls, n) => { const r = rect(u0, u1, v0, v1); const e = el('rect', { x: r.x, y: r.y, width: r.w, height: r.h, class: 'cell ' + cls }, g); if (n != null) cellRects.set(n, r); return r; };
+      // zero(s)
+      if (us) {
+        let r = cell(-1, 0, 0, 1.5, 'green', 0); text('0', r.x + r.w / 2, r.y + r.h / 2, 20, g);
+        r = cell(-1, 0, 1.5, 3, 'green', RL.DZ); text('00', r.x + r.w / 2, r.y + r.h / 2, 20, g);
+      } else { const r = cell(-1, 0, 0, 3, 'green', 0); text('0', r.x + r.w / 2, r.y + r.h / 2, 24, g); }
+      for (let s = 0; s < 12; s++) for (let r0 = 0; r0 < 3; r0++) {
+        const n = 3 * s + r0 + 1, r = cell(s, s + 1, r0, r0 + 1, RL.color(n), n);
+        text(String(n), r.x + r.w / 2, r.y + r.h / 2, vert ? 20 : 19, g);
+      }
+      for (let r0 = 0; r0 < 3; r0++) { const r = cell(12, 13, r0, r0 + 1, 'out'); text('2 to 1', r.x + r.w / 2, r.y + r.h / 2, 11, g, { cls: 'small', rot: vert ? 0 : -90 }); }
+      for (let d = 0; d < 3; d++) { const r = cell(4 * d, 4 * d + 4, -1, 0, 'out'); text(['1st 12', '2nd 12', '3rd 12'][d], r.x + r.w / 2, r.y + r.h / 2, 15, g, { rot: vert ? -90 : 0 }); }
+      const EM = ['1 to 18', 'EVEN', '◆', '◆', 'ODD', '19 to 36'];
+      EM.forEach((lab, i) => {
+        const r = cell(2 * i, 2 * i + 2, -2, -1, 'out');
+        if (lab === '◆') {
+          const cx = r.x + r.w / 2, cy = r.y + r.h / 2, dw = vert ? r.w * .32 : r.w * .3, dh = vert ? r.h * .3 : r.h * .32;
+          el('polygon', { points: `${cx},${cy - dh} ${cx + dw},${cy} ${cx},${cy + dh} ${cx - dw},${cy}`, fill: i === 2 ? 'var(--r-red)' : 'var(--r-black)', stroke: 'rgba(245,239,225,.7)', 'stroke-width': 1.2, 'pointer-events': 'none' }, g);
+        } else text(lab, r.x + r.w / 2, r.y + r.h / 2, 13, g, { cls: 'small', rot: vert ? -90 : 0 });
+      });
+      gCov = el('g', {}, svg); gWin = el('g', {}, svg); gChips = el('g', {}, svg); gGhost = el('g', {}, svg);
+      paint();
+    }
+    function chipColor(amt) { let c = CHIPS[0]; for (const ch of CHIPS) if (amt >= ch[0]) c = ch; return c; }
+    function chipEl(b, parent, cls, amt) {
+      const [x, y] = xy(b.u, b.v), rr = vert ? 13 : 12.5, [, col, light] = chipColor(amt);
+      const g = el('g', { class: 'gchip ' + (cls || ''), transform: `translate(${x} ${y})` }, parent);
+      el('circle', { r: rr + 1.5, cy: 2, fill: 'rgba(0,0,0,.45)' }, g);
+      el('circle', { r: rr, fill: '#f5efe1', class: 'o' }, g);
+      el('circle', { r: rr, fill: 'none', stroke: col, 'stroke-width': 4.5, 'stroke-dasharray': '4.6 2.2' }, g);
+      el('circle', { r: rr * .66, fill: col }, g);
+      const label = amt >= 1000 ? (amt / 1000).toFixed(amt % 1000 ? 1 : 0) + 'k' : String(Math.round(amt * 100) / 100);
+      text(label, 0, .5, label.length > 3 ? 8 : 10, g, { fill: light ? '#1b1d22' : '#fff' });
+      return g;
+    }
+    function paint(outcome) {
+      if (!gChips) return;
+      gChips.innerHTML = '';
+      for (const bt of S.bets.values()) {
+        let cls = '';
+        if (outcome) { const o = outcome.per.get(bt.key); cls = o.ret > 0 ? (o.ret < bt.amt ? '' : 'win') : 'lose'; }
+        chipEl(bt, gChips, cls, bt.amt);
+      }
+      gWin.innerHTML = '';
+      if (S.result != null && (S.phase === 'result' || S.phase === 'quiz')) {
+        const r = cellRects.get(S.result);
+        if (r) el('rect', { x: r.x + 2, y: r.y + 2, width: r.w - 4, height: r.h - 4, rx: 3, class: 'winhl' }, gWin);
+      }
+    }
+    function cover(nums) {
+      gCov.innerHTML = '';
+      for (const n of nums || []) { const r = cellRects.get(n); if (r) el('rect', { x: r.x, y: r.y, width: r.w, height: r.h, class: 'cov' }, gCov); }
+    }
+    function ghost(bt) { gGhost.innerHTML = ''; if (bt) chipEl(bt, gGhost, 'ghost', O.chip); }
+    function at(ev) {
+      const p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY;
+      const m = svg.getScreenCTM(); if (!m) return null;
+      const q = p.matrixTransform(m.inverse());
+      const [u, v] = uv(q.x, q.y);
+      const k = RL.hit(W(), u, v);
+      return k ? RL.SPOTS[O.wheel].get(k) : null;
+    }
+    let lastHover = null;
+    svg.addEventListener('pointermove', (ev) => {
+      if (ev.pointerType === 'touch') return;
+      const bt = at(ev);
+      if (bt?.key === lastHover) return;
+      lastHover = bt?.key || null;
+      cover(bt ? bt.nums : null); ghost(canBet() ? bt : null); hoverInfo(bt);
+    });
+    svg.addEventListener('pointerleave', () => { lastHover = null; cover(null); ghost(null); hoverInfo(null); });
+    svg.addEventListener('click', (ev) => {
+      const bt = at(ev); if (!bt) return;
+      if (ev.pointerType === 'touch' || !ev.pointerType) { cover(bt.nums); hoverInfo(bt); clearTimeout(Lay.t); Lay.t = setTimeout(() => cover(null), 900); }
+      addBet(bt, ev.shiftKey ? -O.chip : O.chip);
+    });
+    svg.addEventListener('contextmenu', (ev) => { ev.preventDefault(); const bt = at(ev); if (bt) addBet(bt, -O.chip); });
+    matchMedia('(max-width: 600px)').addEventListener('change', () => build());
+    return { build, paint, cover, rect: () => cellRects };
+  })();
+
+  // ---------- bets ----------
+  const canBet = () => !isDrill() && (S.phase === 'bet' || S.phase === 'result' || (S.phase === 'spin' && !S.locked));
+  function hoverInfo(bt) {
+    const h = $('#hoverline');
+    if (!bt) { h.innerHTML = S.phase === 'spin' && !S.locked ? 'Bets are still open while the ball rolls.' : '&nbsp;'; return; }
+    const w = W(), n = bt.nums.length, [ag, fr] = RL.trueOdds(n, w);
+    const e = RL.edge(bt.kind, n, w);
+    h.innerHTML = `<b>${RL.name(bt)}</b> · pays ${RL.PAYS[bt.kind]} to 1 · true odds ${ag} to ${fr} · edge ${pct(e)}`;
+  }
+  function freshRound() { // after a result: losing chips are gone, winning bets stay up for the next spin
+    if (S.phase !== 'result' || isDrill()) return;
+    const keep = new Map();
+    for (const bt of S.bets.values()) {
+      if (!bt.nums.includes(S.result) || bt.amt > bankroll) continue;
+      bankroll -= bt.amt; keep.set(bt.key, Object.assign({}, bt));
+    }
+    S.phase = 'bet'; S.result = null; S.outcome = null; S.quiz = null; S.message = ''; S.tone = ''; S.reviewTips = []; S.bets = keep; S.undo = []; Lay.paint();
+  }
+  function addBet(spot, amt, quiet) {
+    if (!canBet()) { if (S.phase === 'spin') toast('No more bets.'); else if (isDrill()) toast('Dealer drill: the chips are already set. Spin to see the number.'); return false; }
+    freshRound();
+    const cur = S.bets.get(spot.key);
+    const have = cur ? cur.amt : 0;
+    if (amt < 0) {
+      if (!cur) return false;
+      const take = Math.min(have, -amt);
+      cur.amt -= take; bankroll += take;
+      if (cur.amt <= 0) S.bets.delete(spot.key);
+      S.undo.push([{ key: spot.key, amt: -take }]);
+    } else {
+      const lim = RL.OUTSIDE.has(spot.kind) ? LIMIT_OUT : LIMIT_IN;
+      let add = Math.min(amt, lim - have);
+      if (add <= 0) { toast(`Table max is ${money(lim)} on ${RL.OUTSIDE.has(spot.kind) ? 'an outside' : 'each inside'} bet.`); return false; }
+      if (add > bankroll) { if (bankroll < 1) { toast('Out of chips. Reset the bankroll in settings.'); return false; } add = Math.floor(bankroll); }
+      if (add < amt && !quiet) toast(add < amt && have + add >= lim ? `Capped at the ${money(lim)} table max.` : 'Not enough chips for the full amount.');
+      bankroll -= add;
+      if (cur) cur.amt += add; else S.bets.set(spot.key, Object.assign({}, spot, { amt: add }));
+      S.undo.push([{ key: spot.key, amt: add }]);
+    }
+    S.stopShown = null;
+    Snd.init(); Snd.chips();
+    Lay.paint(); render();
+    return true;
+  }
+  function undo() {
+    if (!canBet()) return;
+    const grp = S.undo.pop(); if (!grp) return;
+    for (const { key, amt } of grp) {
+      const cur = S.bets.get(key);
+      if (amt > 0 && cur) { cur.amt -= amt; bankroll += amt; if (cur.amt <= 0) S.bets.delete(key); }
+      else if (amt < 0) { const spot = RL.SPOTS[O.wheel].get(key); if (cur) cur.amt -= amt; else S.bets.set(key, Object.assign({}, spot, { amt: -amt })); bankroll += amt; }
+    }
+    Lay.paint(); render();
+  }
+  function clearBets(silent) {
+    if (!silent && !canBet()) return;
+    if (S.phase === 'result' && !silent) freshRound();
+    const settled = S.phase === 'result' || S.phase === 'quiz' || isDrill() || S.drill;
+    if (!settled) for (const bt of S.bets.values()) bankroll += bt.amt;
+    S.bets = new Map(); S.undo = [];
+    if (!silent) { Lay.paint(); render(); }
+  }
+  function rebet() {
+    if (!canBet()) return;
+    freshRound();
+    if (!lastBets.length) { toast('No previous bets to repeat.'); return; }
+    clearBets(true);
+    const grp = [];
+    for (const { key, amt } of lastBets) {
+      const spot = RL.SPOTS[O.wheel].get(key); if (!spot) continue;
+      const add = Math.min(amt, Math.floor(bankroll));
+      if (add <= 0) break;
+      bankroll -= add; S.bets.set(key, Object.assign({}, spot, { amt: add })); grp.push({ key, amt: add });
+    }
+    if (grp.length) S.undo.push(grp);
+    Snd.init(); Snd.chips(); Lay.paint(); render();
+  }
+  function doubleBets() {
+    if (!canBet()) return;
+    if (S.phase === 'result') { rebet(); }
+    const grp = [];
+    for (const bt of S.bets.values()) {
+      const lim = RL.OUTSIDE.has(bt.kind) ? LIMIT_OUT : LIMIT_IN;
+      const add = Math.min(bt.amt, lim - bt.amt, Math.floor(bankroll));
+      if (add > 0) { bankroll -= add; bt.amt += add; grp.push({ key: bt.key, amt: add }); }
+    }
+    if (!grp.length) { toast('Nothing to double.'); return; }
+    S.undo.push(grp); Snd.chips(); Lay.paint(); render();
+  }
+
+  // ---------- coach analysis ----------
+  function analyze(bets, w) {
+    w = w || W();
+    const list = [...bets.values()], N = RL.N(w), tot = list.reduce((a, b) => a + b.amt, 0);
+    const covered = new Set(); list.forEach((b) => b.nums.forEach((n) => covered.add(n)));
+    let expLoss = 0; list.forEach((b) => { expLoss += b.amt * RL.edge(b.kind, b.nums.length, w); });
+    const nets = w.seq.map((n) => { let r = 0; list.forEach((b) => { r += RL.returned(b, n, w); }); return { n, net: r - tot }; });
+    const winners = nets.filter((x) => x.net > 0).length;
+    const best = nets.reduce((m, x) => x.net > m.net ? x : m, nets[0]);
+    const worst = nets.reduce((m, x) => x.net < m.net ? x : m, nets[0]);
+    const tips = [];
+    const has = (k) => list.find((b) => b.kind === k);
+    if (has('topline')) tips.push({ lvl: 'stop', id: 'topline', head: 'The top line is the worst bet on the table', body: `0-00-1-2-3 pays 6 to 1, but fair pay for 5 numbers on this wheel is 6.6 to 1. That makes its edge 7.89%, against 5.26% for every other bet here. Cover those numbers with a split on 0-00 and a street on 1-2-3 instead.` });
+    const pairs = [['red', 'black'], ['odd', 'even'], ['low', 'high']];
+    for (const [x, y] of pairs) if (has(x) && has(y)) tips.push({ lvl: 'stop', id: 'hedge-' + x, head: `${RL.KIND_NAME[x]} and ${RL.KIND_NAME[y]} cancel out`, body: `One of them wins and the other loses on every non-zero spin, so the best case is breaking even. When zero hits, both lose. You are paying ${pct(RL.edge(x, 18, w))} on both stakes for no chance to win.` });
+    const doz = list.filter((b) => b.kind === 'dozen').length, cols = list.filter((b) => b.kind === 'column').length;
+    if (doz === 3 || cols === 3) tips.push({ lvl: 'stop', id: 'all3', head: `All three ${doz === 3 ? 'dozens' : 'columns'} cover only the numbers`, body: `Each one pays 2 to 1, so equal stakes on all three break even on 1-36 and all lose on zero. It is a guaranteed loss of the edge with nothing to win.` });
+    if (covered.size >= N - 4 && list.length > 1) tips.push({ lvl: 'tip', id: 'cover', head: `You cover ${covered.size} of ${N} pockets`, body: `Covering almost everything makes wins frequent but small. The edge is the same ${pct(expLoss / tot)} of your total, and the uncovered pockets cost you the whole ${money(tot)}.` });
+    if (tot > 0 && tot > (bankroll + tot) * .2) tips.push({ lvl: 'tip', id: 'size', head: 'Big bet for this bankroll', body: `This spin is ${Math.round(tot / (bankroll + tot) * 100)}% of your chips. Roulette swings a lot; keeping each spin to a few percent of your bankroll makes a session last.` });
+    const em = list.filter((b) => RL.EVEN_MONEY.has(b.kind));
+    if (S.prevEM && em.length === 1 && S.prevEM.lost && em[0].kind === S.prevEM.kind && em[0].amt >= S.prevEM.amt * 2 && S.chase >= 2) tips.push({ lvl: 'tip', id: 'martingale', head: `Doubling after ${S.chase} losses in a row`, body: `That is the Martingale. It wins small amounts often, then runs into the ${money(LIMIT_OUT)} table max or your bankroll after about ${Math.floor(Math.log2(LIMIT_OUT / Math.max(1, em[0].amt / Math.pow(2, S.chase)))) } straight losses. No betting system changes the ${pct(RL.edge('red', 18, w))} edge on each spin.` });
+    const h = stats.history; if (h.length >= 5) {
+      const c0 = RL.color(h[0]); let run = 0; for (const n of h) { if (RL.color(n) === c0) run++; else break; }
+      const opp = c0 === 'red' ? 'black' : c0 === 'black' ? 'red' : null;
+      if (run >= 5 && opp && has(opp)) tips.push({ lvl: 'tip', id: 'fallacy', head: `${c0 === 'red' ? 'Red' : 'Black'} has hit ${run} in a row. ${opp === 'red' ? 'Red' : 'Black'} is not due`, body: `The wheel has no memory. The chance of ${opp} on this spin is ${18}/${N}, same as always.` });
+    }
+    if (w.id === 'french' && list.length && !em.length) tips.push({ lvl: 'tip', id: 'partage', head: 'Even-money bets are the best value here', body: 'With La Partage you get half back on zero, so red/black, odd/even and high/low cost 1.35%. Your other bets cost 2.70%.' });
+    if (w.id === 'american' && list.length && !tips.length) tips.push({ lvl: 'tip', id: 'wheel', head: 'A single-zero wheel halves the cost', body: `Same bets, same payouts, one fewer pocket. Your expected loss here is ${money(Math.round(expLoss * 100) / 100)}; on a European wheel it would be ${money(Math.round(tot / 37 * 100) / 100)}.` });
+    return { list, tot, covered, expLoss, nets, winners, best, worst, tips };
+  }
+  function stopTips(A) { return O.coach === 'stop' ? A.tips.filter((t) => t.lvl === 'stop') : []; }
+
+  // ---------- spinning ----------
+  function spin(force) {
+    if (S.phase === 'spin' || S.phase === 'quiz') return;
+    if (S.phase === 'result') { if (isDrill()) newDrill(); else freshRound(); }
+    const A = analyze(S.bets);
+    const stops = stopTips(A);
+    if (!force && stops.length && S.stopShown !== stops.map((t) => t.id).join()) { S.stopShown = stops.map((t) => t.id).join(); render(); $('#coachNow').scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' }); return; }
+    S.stopShown = null;
+    S.reviewTips = O.coach === 'review' ? A.tips : [];
+    if (stops.length) flag(stops[0].head, `Spun anyway on ${money(A.tot)}`);
+    const target = S.drill ? S.drill.win : W().seq[Math.floor(rand() * RL.N(W()))];
+    S.target = target; S.phase = 'spin';
+    const pace = reduced ? 'turbo' : O.pace;
+    S.locked = !(PACES[pace].nmb > 0) || isDrill();
+    S.message = S.locked ? 'No more bets. Ball is rolling.' : 'Ball is rolling. Bets are still open.';
+    S.tone = S.locked ? 'call' : '';
+    S.phaseLab = S.locked ? 'nmb' : 'bet';
+    const box = $('#wheel').getBoundingClientRect();
+    if (box.top < -box.height * .4 || box.bottom > innerHeight + box.height * .4) $('#wheel').scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
+    Snd.init();
+    Wheel.spin(target, pace, {
+      onPhase: (p) => {
+        if (p === 'nmb') { S.locked = true; S.message = 'No more bets.'; S.tone = 'call'; S.phaseLab = 'nmb'; Snd.click(.6, 900); render(); }
+        if (p === 'drop') { if (!S.locked) S.locked = true; S.phaseLab = 'drop'; S.message = 'Ball drops…'; S.tone = 'call'; render(); }
+      },
+      onTick: (f) => { const el = $('#tlFill'); if (el) el.style.width = Math.min(100, f * 100) + '%'; },
+      onDone: () => setTimeout(land, 450)
+    });
+    render();
+  }
+  function land() {
+    const w = W(), n = S.target;
+    const shown = Wheel.settledPocket();
+    if (shown !== n) console.warn('wheel shows', shown, 'result', n);
+    S.result = n; S.phaseLab = 'res';
+    stats.history.unshift(n); stats.history = stats.history.slice(0, 300);
+    stats.colors[RL.color(n)]++;
+    const ball = $('#lastBall'); ball.textContent = RL.lab(n); ball.className = 'ball ' + RL.color(n) + (reduced ? '' : ' pop');
+    const d = RL.describe(n); $('#lastProps').innerHTML = `<b>${d.title}</b>${d.line}`;
+    const per = new Map(); let ret = 0, owed = 0, wins = 0;
+    for (const bt of S.bets.values()) {
+      const r = RL.returned(bt, n, w); per.set(bt.key, { ret: r });
+      ret += r; if (bt.nums.includes(n)) { owed += bt.amt * RL.PAYS[bt.kind]; wins++; }
+    }
+    const tot = total();
+    S.outcome = { per, ret, owed, tot, wins, half: ret - (owed + [...S.bets.values()].filter((b) => b.nums.includes(n)).reduce((a, b) => a + b.amt, 0)) };
+    stats.spins++;
+    if (S.drill) {
+      S.phase = 'quiz'; S.quiz = makeQuiz(S.outcome); S.message = `${d.title}. What does the dealer pay?`; S.tone = 'call';
+    } else {
+      stats.wagered += tot; stats.returned += ret;
+      stats.theo += analyze(S.bets).expLoss;
+      if (ret - tot > stats.biggest) stats.biggest = ret - tot;
+      for (const bt of S.bets.values()) { const k = stats.kinds[bt.kind] || (stats.kinds[bt.kind] = { n: 0, wag: 0, ret: 0 }); k.n++; k.wag += bt.amt; k.ret += per.get(bt.key).ret; }
+      lastBets = [...S.bets.values()].map((b) => ({ key: b.key, amt: b.amt }));
+      const em = [...S.bets.values()].filter((b) => RL.EVEN_MONEY.has(b.kind));
+      if (em.length === 1) { const lost = per.get(em[0].key).ret < em[0].amt; S.chase = lost ? (S.prevEM && S.prevEM.kind === em[0].kind && S.prevEM.lost ? S.chase + 1 : 1) : 0; S.prevEM = { kind: em[0].kind, amt: em[0].amt, lost }; }
+      else { S.prevEM = null; S.chase = 0; }
+      if (O.mode === 'quiz' && wins > 0) { S.phase = 'quiz'; S.quiz = makeQuiz(S.outcome); S.message = `${d.title}. Before the dealer pays: what are you owed?`; S.tone = 'call'; }
+      else payout();
+    }
+    save(); Lay.paint(S.phase === 'result' ? S.outcome : null); render();
+  }
+  function payout() {
+    const o = S.outcome, d = RL.describe(S.result);
+    if (!S.drill) bankroll += o.ret;
+    S.phase = 'result';
+    const net = o.ret - o.tot;
+    if (S.drill) { S.message = `${d.title}. Dealer pays ${money(o.owed)}.`; S.tone = 'win'; }
+    else if (!o.tot) { S.message = `${d.title}.`; S.tone = ''; }
+    else if (net > 0) { S.message = `${d.title}. You win ${money(o.owed)}${o.wins ? '' : ''}, net ${signed(net)}.`; S.tone = 'win'; Snd.chips(); }
+    else if (o.ret > 0) { S.message = `${d.title}. ${o.owed ? 'Paid ' + money(o.owed) : 'Half back'}, net ${signed(net)}.`; S.tone = net < 0 ? 'lose' : ''; }
+    else { S.message = `${d.title}. Dealer sweeps ${money(o.tot)}.`; S.tone = 'lose'; }
+    save(); Lay.paint(o); render();
+  }
+
+  // ---------- payout quiz ----------
+  function makeQuiz(o) {
+    const n = S.result, winners = [...S.bets.values()].filter((b) => b.nums.includes(n));
+    const right = o.owed;
+    const stakes = winners.reduce((a, b) => a + b.amt, 0);
+    const cand = new Set();
+    cand.add(right + stakes); // counted the bet as part of the pay
+    const alt = winners.reduce((a, b) => a + b.amt * (RL.PAYS[b.kind] + (b.kind === 'straight' || b.kind === 'split' ? 1 : 0)), 0); if (alt !== right) cand.add(alt);
+    if (winners.length > 1) { const big = winners.reduce((m, b) => b.amt * RL.PAYS[b.kind] > m.amt * RL.PAYS[m.kind] ? b : m); cand.add(right - big.amt * RL.PAYS[big.kind]); }
+    const small = winners.find((b) => RL.PAYS[b.kind] >= 5); if (small) cand.add(right + small.amt * (small.kind === 'corner' ? 1 : small.kind === 'street' ? -1 : 2));
+    cand.add(right - (winners[0] ? winners[0].amt : 1)); cand.add(right + (winners[0] ? winners[0].amt * 2 : 5)); cand.add(Math.round(right * 1.1)); cand.add(Math.round(right * .9));
+    const opts = [...cand].filter((x) => x > 0 && Math.abs(x - right) > .001);
+    for (let i = opts.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [opts[i], opts[j]] = [opts[j], opts[i]]; }
+    const pickN = opts.slice(0, 3);
+    const unit = winners[0] ? winners[0].amt : 1;
+    for (let k = 1; pickN.length < 3; k++) { const x = right + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * unit; if (x > 0 && x !== right && !pickN.includes(x)) pickN.push(x); }
+    const all = [right, ...pickN].sort((a, b) => a - b);
+    return { right, opts: all, answered: null, winners };
+  }
+  function answer(i) {
+    const q = S.quiz; if (!q || q.answered != null || S.phase !== 'quiz') return;
+    q.answered = i;
+    const ok = Math.abs(q.opts[i] - q.right) < .001;
+    stats.quiz.n++; if (ok) stats.quiz.ok++;
+    if (!ok) flag(`Payout on ${RL.lab(S.result)}: said ${money(q.opts[i])}`, `Right answer ${money(q.right)}: ` + q.winners.map((b) => `${money(b.amt)} × ${RL.PAYS[b.kind]}`).join(' + '));
+    payout();
+  }
+
+  // ---------- dealer drill ----------
+  function newDrill() {
+    const w = W(), all = [...RL.SPOTS[w.id].values()];
+    const win = rand() < .06 ? w.zeros[Math.floor(rand() * w.zeros.length)] : 1 + Math.floor(rand() * 36);
+    const amtIn = [1, 1, 2, 3, 5, 5, 10, 15, 25], amtOut = [5, 10, 10, 25, 50];
+    S.bets = new Map();
+    const inside = all.filter((b) => !RL.OUTSIDE.has(b.kind) && b.nums.includes(win));
+    const p = { straight: .85, split: .45, corner: .35, street: .3, sixline: .22, trio: .4, first4: .3, topline: .3 };
+    for (const b of inside) if (rand() < (p[b.kind] || .3)) S.bets.set(b.key, Object.assign({}, b, { amt: pick(amtIn) }));
+    if (![...S.bets.values()].length && inside.length) { const b = inside.find((x) => x.kind === 'straight'); S.bets.set(b.key, Object.assign({}, b, { amt: pick(amtIn) })); }
+    const near = all.filter((b) => !RL.OUTSIDE.has(b.kind) && !b.nums.includes(win) && b.kind !== 'topline');
+    for (let i = 0; i < 2; i++) { const b = pick(near); S.bets.set(b.key, Object.assign({}, b, { amt: pick(amtIn) })); }
+    const out = all.filter((b) => RL.OUTSIDE.has(b.kind) && b.nums.includes(win));
+    for (const b of out) if (rand() < .22) S.bets.set(b.key, Object.assign({}, b, { amt: pick(amtOut) }));
+    S.drill = { win }; S.undo = []; S.result = null; S.outcome = null; S.phase = 'bet';
+    S.message = 'Dealer drill: chips are set. Spin, then figure the payout.'; S.tone = '';
+    Lay.paint(); render();
+  }
+
+  // ---------- render ----------
+  function flag(head, sub) { stats.flags.unshift({ head, sub }); stats.flags = stats.flags.slice(0, 8); }
+  function renderMeters() {
+    const net = stats.returned - stats.wagered;
+    $('#meters').innerHTML = `<div class="meter"><small>Bankroll</small><b>${money(Math.round(bankroll * 100) / 100)}</b></div><div class="meter"><small>Session</small><b class="${net > 0 ? 'pos' : net < 0 ? 'neg' : ''}">${signed(net)}</b></div><div class="meter"><small>Spins</small><b>${stats.spins}</b></div>`;
+  }
+  function renderBoard() {
+    const h = stats.history.slice(0, 14);
+    $('#hist').innerHTML = h.length ? h.map((n) => `<span class="${RL.color(n)}">${RL.lab(n)}</span>`).join('') : '<span style="grid-column:1/-1;color:rgba(245,239,225,.5);font-family:var(--f-body);font-weight:500">Waiting for the first spin</span>';
+    const c = stats.colors, t = c.red + c.black + c.green || 1;
+    $('#splits').innerHTML = `<i style="width:${c.red / t * 100}%;background:var(--r-red)"></i><i style="width:${c.green / t * 100}%;background:var(--r-green)"></i><i style="width:${c.black / t * 100}%;background:#767c88"></i>`;
+    $('#splitlab').innerHTML = `<span>Red ${Math.round(c.red / t * 100)}%</span><span>Green ${Math.round(c.green / t * 100)}%</span><span>Black ${Math.round(c.black / t * 100)}%</span>`;
+    $('#histCount').textContent = stats.history.length ? stats.history.length + ' spins' : '';
+    const P = PACES[reduced ? 'turbo' : O.pace];
+    const segs = [['bet', 0, P.nmb / P.T, 'rgba(99,209,150,.35)'], ['nmb', P.nmb / P.T, P.T1 / P.T, 'rgba(242,189,87,.3)'], ['drop', P.T1 / P.T, 1, 'rgba(240,117,99,.3)']];
+    $('#tl').innerHTML = segs.map(([, a, b, col]) => `<i class="seg" style="left:${a * 100}%;width:${(b - a) * 100}%;background:${col}"></i>`).join('') + `<i class="fill" id="tlFill" style="width:${S.phase === 'spin' ? '' : S.phase === 'bet' ? 0 : 100}%"></i>`;
+    $('#tlab').querySelectorAll('span').forEach((s) => s.classList.toggle('on', s.dataset.p === (S.phase === 'bet' ? 'bet' : S.phase === 'spin' ? S.phaseLab : 'res')));
+    $('#tlab').querySelector('[data-p="bet"]').hidden = !P.nmb;
+    $('#wheeltag').textContent = W().name + ' · ' + W().short;
+  }
+  function renderControls() {
+    const spinning = S.phase === 'spin', open = canBet(), tot = total();
+    const spinLab = isDrill() ? (S.phase === 'result' ? 'Next drill' : 'Spin') : S.phase === 'result' ? 'Spin again' : (tot ? 'Spin' : 'Spin (no bets)');
+    $('#controls').innerHTML = `
+      <div class="betrow" role="group" aria-label="Chip value">
+        ${CHIPS.map(([v, col, light], i) => `<button class="chip${light ? ' light' : ''}" style="--cc:${col}" data-chip="${v}" aria-pressed="${v === O.chip}" aria-label="${money(v)} chip" ${isDrill() ? 'disabled' : ''}>${v}</button>`).join('')}
+        <div class="betval">${money(tot)}<small>${isDrill() ? 'Drill chips' : 'On the table'}</small></div>
+      </div>
+      <div class="actions">
+        <button class="act primary" data-act="spin" ${spinning || S.phase === 'quiz' ? 'disabled' : ''}>${spinLab} <kbd>Space</kbd></button>
+        <button class="act" data-act="undo" ${!open || !S.undo.length || S.phase === 'result' ? 'disabled' : ''}>Undo <kbd>U</kbd></button>
+        <button class="act" data-act="clear" ${!open || !tot || S.phase === 'result' ? 'disabled' : ''}>Clear <kbd>C</kbd></button>
+        <button class="act" data-act="rebet" ${!open || !lastBets.length || (tot && S.phase !== 'result') ? 'disabled' : ''}>Rebet <kbd>R</kbd></button>
+        <button class="act" data-act="double" ${!open || (!tot && !lastBets.length) ? 'disabled' : ''}>Double <kbd>D</kbd></button>
+      </div>
+      <p class="hintline">${isDrill() ? 'Dealer drill uses practice chips. Your bankroll is not touched.' : 'Tap a spot to bet. Lines and corners are splits, corners and streets. Right-click or shift-click to take a chip off.'}</p>`;
+  }
+  function betRows(A) {
+    const w = W(), o = S.phase === 'result' ? S.outcome : null;
+    return A.list.map((b) => {
+      const n = b.nums.length, e = RL.edge(b.kind, n, w);
+      let tag = `<span class="tag${e > .06 ? ' bad' : ''}">${pct(e)}</span>`;
+      if (o) { const r = o.per.get(b.key).ret; tag = r >= b.amt ? `<span class="tag win">+${money(b.amt * RL.PAYS[b.kind])}</span>` : r > 0 ? `<span class="tag half">Half back</span>` : `<span class="tag lose">Lost</span>`; }
+      return `<li><span class="nm">${RL.name(b)}<small>Pays ${RL.PAYS[b.kind]} to 1 · ${n} number${n > 1 ? 's' : ''} · wins ${pct(n / RL.N(w), 1)} of spins</small></span><span class="amt">${money(b.amt)}</span>${tag}</li>`;
+    }).join('');
+  }
+  function tipHTML(t, actions) {
+    return `<div class="fb ${t.lvl === 'stop' ? 'stop' : 'tip'}"><strong>${t.head}</strong><p>${t.body}</p>${actions || ''}</div>`;
+  }
+  function renderCoach() {
+    const w = W(), A = analyze(S.bets), N = RL.N(w);
+    const el = $('#coachNow');
+    const edgeLine = w.id === 'american' ? 'Every bet here costs 5.26%, except the top line at 7.89%.' : w.id === 'french' ? 'Even-money bets cost 1.35% here. Everything else costs 2.70%.' : 'Every bet on this wheel costs the same 2.70%.';
+    let html = '<h2>Coach</h2>';
+    if (S.phase === 'quiz') {
+      const q = S.quiz;
+      html += `<div class="step">${S.drill ? 'Dealer drill' : 'Payout quiz'}</div><div class="sit">${RL.describe(S.result).title} wins. What does the dealer pay${S.drill ? '' : ' you'}?</div>
+        <p class="subtle">Count winnings only. Winning bets stay on the layout, and losing chips get swept.</p>
+        <div class="quiz">${q.opts.map((x, i) => `<button data-q="${i}"><kbd>${i + 1}</kbd>${money(x)}</button>`).join('')}</div>`;
+    } else if (S.phase === 'result' && S.outcome) {
+      const o = S.outcome, d = RL.describe(S.result), net = o.ret - o.tot;
+      const winners = [...S.bets.values()].filter((b) => b.nums.includes(S.result));
+      html += `<div class="step">Result</div><div class="sit">${d.title}${o.tot && !S.drill ? `, <em>${signed(net)}</em>` : ''}</div>`;
+      if (S.quiz && S.quiz.answered != null) {
+        const ok = Math.abs(S.quiz.opts[S.quiz.answered] - S.quiz.right) < .001;
+        html += `<div class="fb ${ok ? 'ok' : 'no'}"><strong>${ok ? 'Right: ' + money(S.quiz.right) : `Not quite. It's ${money(S.quiz.right)}`}</strong><p>${S.quiz.winners.map((b) => `${RL.name(b)}: ${money(b.amt)} × ${RL.PAYS[b.kind]} = ${money(b.amt * RL.PAYS[b.kind])}`).join('<br>')}</p></div>`;
+      } else if (winners.length) {
+        html += `<p class="reason">${winners.map((b) => `${RL.name(b)}: ${money(b.amt)} × ${RL.PAYS[b.kind]} = <b>${money(b.amt * RL.PAYS[b.kind])}</b>`).join('<br>')}</p>`;
+      }
+      if (o.half > 0) html += `<p class="subtle">La Partage: half of each even-money bet came back on zero (${money(o.half)}).</p>`;
+      if (!S.drill && o.tot) html += `<p class="subtle">${winners.length ? 'Your winning bets stay up. Hit Spin to let them ride, or change them first.' : 'Every chip on the layout missed.'}</p>`;
+      if (!S.drill && stats.spins >= 5) {
+        const luck = -(stats.wagered - stats.returned) + stats.theo;
+        html += `<div class="evline"><span>Expected so far</span><b class="neg">−${money(Math.round(stats.theo * 100) / 100)}</b><span>Actual</span><b class="${stats.returned - stats.wagered >= 0 ? 'pos' : 'neg'}">${signed(stats.returned - stats.wagered)}</b><span>Luck</span><b class="${luck >= 0 ? 'pos' : 'neg'}">${signed(luck)}</b></div>`;
+      }
+      for (const t of S.reviewTips) html += tipHTML(t);
+    } else if (S.phase === 'spin') {
+      html += `<div class="step">${S.locked ? 'No more bets' : 'Ball in motion'}</div><div class="sit">${S.locked ? 'Hands off the layout until the dealer marks the number.' : 'Bets stay open until the dealer calls it.'}</div>`;
+      html += `<p class="subtle">${S.locked ? 'At a real table the dealer waves a hand over the layout. Chips placed after the call are returned.' : 'In a casino, players keep betting while the ball circles. The call usually comes a few seconds before the ball drops.'}</p>`;
+      if (A.tot) html += `<div class="evline"><span>Covered</span><b>${A.covered.size} of ${N}</b><span>Expected loss</span><b class="neg">${money(Math.round(A.expLoss * 100) / 100)}</b></div>`;
+    } else if (!A.list.length) {
+      if (isDrill()) html += `<div class="step">Dealer drill</div><div class="sit">Spin to see where the ball lands.</div>`;
+      else html += `<div class="step">Place your bets</div><div class="sit">${edgeLine}</div><p class="reason">Roulette has no right or wrong bet; what you choose sets how often you win and how much. The coach shows the odds, payout and real cost of every chip, and stops you before bets that are worse than they look.</p><p class="subtle">Hover a spot to see what it covers before you bet.</p>`;
+    } else {
+      const ev = A.tot ? A.expLoss / A.tot : 0;
+      html += `<div class="step">${isDrill() ? 'Dealer drill' : 'Your bets'}</div><div class="sit">${money(A.tot)} on ${A.list.length} bet${A.list.length > 1 ? 's' : ''}, covering <em>${A.covered.size} of ${N}</em> pockets</div>`;
+      if (!isDrill()) {
+        html += `<p class="reason">You come out ahead on ${A.winners} of ${N} pockets (${pct(A.winners / N, 1)}). Best case ${signed(A.best.net)} on ${RL.lab(A.best.n)}, worst ${signed(A.worst.net)}.</p>`;
+        html += `<div class="evline"><span>Expected loss</span><b class="neg">${money(Math.round(A.expLoss * 100) / 100)}</b><span>Edge</span><b>${pct(ev)}</b></div>`;
+        const stops = stopTips(A);
+        const showStop = S.stopShown && stops.length;
+        if (showStop) for (const t of stops) html += tipHTML(t);
+        if (showStop) html += `<div class="fb-actions"><button class="mini go" data-act="fix">Let me change it</button><button class="mini" data-act="force">Spin anyway</button></div>`;
+        if (O.coach === 'stop') for (const t of A.tips.filter((x) => x.lvl === 'tip')) html += tipHTML(t);
+        if (O.coach === 'stop' && !showStop) for (const t of stops) html += tipHTML(t);
+      }
+    }
+    el.innerHTML = html;
+
+    $('#coachBets').innerHTML = `<h2>On the table</h2>${A.list.length ? `<ul class="blist">${betRows(A)}</ul>` : '<p class="subtle">No chips down yet.</p>'}`;
+
+    const net = stats.returned - stats.wagered, q = stats.quiz;
+    const kinds = Object.entries(stats.kinds).sort((a, b) => b[1].wag - a[1].wag).slice(0, 5);
+    const c = stats.colors, ct = c.red + c.black + c.green;
+    $('#coachStats').innerHTML = `<h2>Session</h2>
+      <div class="stats">
+        <div class="stat"><b>${money(Math.round(stats.wagered))}</b><small>Wagered</small></div>
+        <div class="stat"><b class="${net > 0 ? 'pos' : net < 0 ? 'neg' : ''}">${signed(net)}</b><small>Net</small></div>
+        <div class="stat"><b>${q.n ? Math.round(q.ok / q.n * 100) + '%' : '–'}</b><small>Payout quiz${q.n ? ' · ' + q.n : ''}</small></div>
+      </div>
+      ${stats.wagered ? `<p class="subtle">The math expected you to lose ${money(Math.round(stats.theo * 100) / 100)} (${pct(stats.theo / stats.wagered)} of action). ${Math.abs(net + stats.theo) < 1 ? 'You are right on it.' : net + stats.theo > 0 ? `You are ${money(Math.round((net + stats.theo) * 100) / 100)} luckier than that.` : `You are ${money(Math.round(-(net + stats.theo) * 100) / 100)} unluckier than that.`}</p>` : ''}
+      ${kinds.length ? `<div class="cats">${kinds.map(([k, v]) => { const r = v.wag ? v.ret / v.wag : 0; return `<div class="catrow"><span>${RL.KIND_NAME[k]}</span><div class="bar"><i style="width:${Math.min(100, r / 2 * 100)}%;background:${r >= 1 ? 'var(--good)' : 'var(--bad)'}"></i><u style="left:50%"></u></div><span>${v.n}× · ${Math.round(r * 100)}%</span></div>`; }).join('')}</div><p class="subtle">Bars show money back per dollar bet by type; the tick is break-even. Short-run swings are normal: a straight-up hits once in ${RL.N(w)} spins on average.</p>` : ''}
+      ${ct >= 20 ? `<p class="subtle">Green has come up ${c.green} time${c.green === 1 ? '' : 's'} in ${ct} spins; expect about ${(ct * W().zeros.length / RL.N(W())).toFixed(1)}.</p>` : ''}`;
+    $('#coachMistakes').innerHTML = `<h2>Coach notes</h2>${stats.flags.length ? `<ul class="mistakes">${stats.flags.map((f) => `<li><b>${f.head}</b><span>${f.sub}</span></li>`).join('')}</ul>` : '<p class="subtle">Bets you spin against the coach\'s warning and payout answers you miss land here.</p>'}`;
+  }
+  function render() {
+    const m = $('#message');
+    m.textContent = S.message || (isDrill() ? 'Dealer drill' : S.bets.size ? 'Spin when you are ready.' : 'Place your bets.');
+    m.className = 'message ' + (S.tone || '');
+    $('#layout').classList.toggle('locked', !canBet());
+    renderMeters(); renderBoard(); renderControls(); renderCoach(); renderRef();
+    if (!$('#hoverline').textContent.trim() || S.phase !== 'bet') hoverInfo(null);
+  }
+
+  // ---------- reference ----------
+  function renderRef() {
+    const w = W();
+    const rows = [
+      ['Straight up', 'One number', 1, 'straight'], ['Split', 'Two side-by-side numbers', 2, 'split'], ['Street', 'A row of three', 3, 'street'],
+      ['Trio / basket', 'Zero with two numbers next to it', 3, 'trio'], ['Corner', 'Four numbers that share a corner', 4, 'corner'],
+      ['First four', '0-1-2-3 (single-zero wheels)', 4, 'first4'], ['Top line', '0-00-1-2-3 (double-zero wheels only)', 5, 'topline'],
+      ['Six line', 'Two rows of three', 6, 'sixline'], ['Column or dozen', '12 numbers', 12, 'column'], ['Red, black, odd, even, low, high', '18 numbers', 18, 'red']
+    ];
+    const eu = RL.WHEELS.european, us = RL.WHEELS.american, fr = RL.WHEELS.french;
+    const e = (k, n, wh) => pct(RL.edge(k, n, wh));
+    $('#refBets').innerHTML = `<tr><th>Bet</th><th class="num">Pays</th><th class="num">Wins (0)</th><th class="num">Edge 0</th><th class="num">Edge 00</th><th class="num">La Partage</th></tr>` + rows.map(([nm, sub, n, k]) => {
+      const now = [...S.bets.values()].some((b) => b.kind === k || (k === 'column' && b.kind === 'dozen') || (k === 'red' && RL.EVEN_MONEY.has(b.kind)));
+      return `<tr class="${now ? 'now' : ''}"><td>${nm}<small>${sub}</small></td><td class="num">${RL.PAYS[k]} to 1</td><td class="num">${n}/37</td>
+        <td class="num">${k === 'topline' ? '–' : e(k, n, eu)}</td><td class="num ${k === 'topline' ? 'bad' : ''}">${k === 'first4' ? '–' : e(k, n, us)}</td><td class="num ${k === 'red' ? 'best' : ''}">${k === 'topline' ? '–' : e(k, n, fr)}</td></tr>`;
+    }).join('');
+    $('#refWheels').innerHTML = `<tr><th>Wheel</th><th class="num">Pockets</th><th class="num">Edge</th></tr>` + [
+      ['french', 'French', 'Single zero. Even-money bets lose half on zero', '37', '1.35% / 2.70%'],
+      ['european', 'European', 'Single zero', '37', '2.70%'],
+      ['american', 'American', 'Zero and double zero', '38', '5.26%']
+    ].map(([id, nm, sub, p, ed]) => `<tr class="${w.id === id ? 'now' : ''}"><td>${nm}<small>${sub}</small></td><td class="num">${p}</td><td class="num ${id === 'american' ? 'bad' : id === 'french' ? 'best' : ''}">${ed}</td></tr>`).join('');
+    if (!renderRef.once) {
+      renderRef.once = true;
+      $('#refTiming').innerHTML = [
+        '<b>Bets open.</b> Players buy in for colored roulette chips, one color per player, and place bets.',
+        '<b>Spin.</b> The dealer turns the wheel one way and launches the ball the other way, around the outer track.',
+        '<b>Late bets.</b> Betting continues while the ball rolls, for roughly the first two-thirds of the spin.',
+        '<b>“No more bets.”</b> The dealer waves a hand over the layout a few seconds before the ball slows and drops. Chips placed after that are returned.',
+        '<b>Drop.</b> The ball falls off the track, hits the diamond deflectors and bounces over the pocket frets before settling.',
+        '<b>Dolly and payouts.</b> The dealer marks the number with the dolly, sweeps losing chips, then pays outside bets first and inside bets last. Winning bets stay up.'
+      ].map((x) => `<li>${x}</li>`).join('');
+      $('#refMyths').innerHTML = [
+        '<b>Nothing is “due.”</b> After ten reds, black is still 18 in 37.',
+        '<b>Systems don\'t change the edge.</b> Martingale, D\'Alembert and Fibonacci reshuffle when you win and lose, but every chip still pays the same percentage. Doubling eventually hits the table max.',
+        '<b>Covering more numbers isn\'t safer.</b> You win more often and smaller. The cost per dollar stays the same.',
+        '<b>Hot and cold numbers are noise.</b> In 100 spins a number can easily hit 0 or 6 times. Modern wheels are checked for bias.',
+        '<b>Pick the wheel, not the bet.</b> The only choice that lowers the cost is a single-zero wheel, and La Partage on even-money bets.'
+      ].map((x) => `<li>${x}</li>`).join('');
+    }
+  }
+
+  // ---------- events ----------
+  $('#controls').addEventListener('click', (e) => {
+    const c = e.target.closest('[data-chip]'); if (c) { O.chip = +c.dataset.chip; save(); renderControls(); return; }
+    const a = e.target.closest('[data-act]'); if (!a) return;
+    act(a.dataset.act);
+  });
+  $('#coachNow').addEventListener('click', (e) => {
+    const q = e.target.closest('[data-q]'); if (q) { answer(+q.dataset.q); return; }
+    const a = e.target.closest('[data-act]'); if (!a) return;
+    if (a.dataset.act === 'force') spin(true);
+    if (a.dataset.act === 'fix') { S.stopShown = null; render(); }
+  });
+  function act(name) {
+    if (name === 'spin') { if (isDrill() && S.phase === 'result') { newDrill(); return; } spin(); }
+    else if (name === 'undo') undo();
+    else if (name === 'clear') clearBets();
+    else if (name === 'rebet') rebet();
+    else if (name === 'double') doubleBets();
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.target.closest('select') || e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (S.phase === 'quiz' && /^[1-4]$/.test(k)) { answer(+k - 1); e.preventDefault(); return; }
+    if (k === ' ' || k === 'enter') { if (e.target.closest('button') && k === 'enter') return; e.preventDefault(); act('spin'); }
+    else if (k === 'u') act('undo'); else if (k === 'c') act('clear'); else if (k === 'r') act('rebet'); else if (k === 'd') act('double');
+    else if (/^[1-5]$/.test(k) && !isDrill()) { O.chip = CHIPS[+k - 1][0]; save(); renderControls(); }
+  });
+  $('#toggleSettings').addEventListener('click', () => {
+    const s = $('#settings'); s.hidden = !s.hidden; $('#toggleSettings').setAttribute('aria-expanded', String(!s.hidden));
+  });
+  const busy = () => { if (S.phase === 'spin' || S.phase === 'quiz') { toast('Finish this spin first.'); return true; } return false; };
+  const bind = (id, key, fn, guard) => { const el = $(id); el.value = O[key]; el.addEventListener('change', () => { if (guard && guard()) { el.value = O[key]; return; } O[key] = el.value; save(); fn && fn(); render(); }); };
+  bind('#optWheel', 'wheel', () => {
+    clearBets(true); S.drill = null; S.phase = 'bet'; S.result = null; S.outcome = null; S.message = ''; lastBets = []; S.prevEM = null; S.chase = 0;
+    Wheel.reset(); Lay.build(); if (isDrill()) newDrill();
+    toast(RL.WHEELS[O.wheel].name + ' wheel. Edge ' + (O.wheel === 'american' ? '5.26%' : O.wheel === 'french' ? '1.35% on even money, 2.70% elsewhere' : '2.70%') + '.');
+  }, busy);
+  bind('#optMode', 'mode', () => {
+    if (S.drill) { S.bets = new Map(); S.drill = null; S.phase = 'bet'; S.result = null; S.outcome = null; S.quiz = null; S.message = ''; }
+    if (isDrill()) { clearBets(true); newDrill(); } else { Lay.paint(); }
+  }, busy);
+  bind('#optCoach', 'coach');
+  bind('#optPace', 'pace');
+  bind('#optSound', 'sound', () => { if (O.sound === 'off') Snd.stopRoll(); });
+  $('#resetStats').addEventListener('click', () => { stats = newStats(); save(); $('#lastBall').textContent = '–'; $('#lastBall').className = 'ball'; $('#lastProps').innerHTML = '<b>No spins yet</b>Results show here and on the board.'; render(); toast('Stats reset.'); });
+  $('#resetBank').addEventListener('click', () => { if (busy()) return; clearBets(true); S.bets = new Map(); S.phase = S.drill ? S.phase : 'bet'; bankroll = 1000; save(); Lay.paint(); render(); toast('Bankroll reset to $1,000.'); });
+
+  // ---------- boot ----------
+  if (stats.history.length) { const n = stats.history[0], d = RL.describe(n); $('#lastBall').textContent = RL.lab(n); $('#lastBall').className = 'ball ' + RL.color(n); $('#lastProps').innerHTML = `<b>${d.title}</b>${d.line}`; }
+  Lay.build();
+  if (isDrill()) newDrill();
+  render();
+  Wheel.loop();
+  window.__RT = { RL, S, Wheel, analyze, spin, addBet, answer, O, get bankroll() { return bankroll; } };
+})();
+</script>
+
+<a id="pwa-lobby" href="../" aria-label="Back to all games">&#8592; Games</a>
+<style>
+#pwa-lobby{display:none;position:fixed;z-index:9999;left:max(10px,env(safe-area-inset-left,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:6px 12px;border-radius:999px;background:rgba(10,6,12,.82);color:#f4ead6;border:1px solid rgba(244,234,214,.25);font:600 13px/1.2 'Instrument Sans',system-ui,sans-serif;text-decoration:none;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+@media (display-mode: standalone){#pwa-lobby{display:block}}
+</style>
+<script>
+if (navigator.standalone) document.getElementById('pwa-lobby').style.display='block';
+if ('serviceWorker' in navigator) addEventListener('load', function(){ navigator.serviceWorker.register('../sw.js', {scope:'../'}).catch(function(){}); });
+</script>

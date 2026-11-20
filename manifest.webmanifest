@@ -1,0 +1,17 @@
+{
+  "name": "Casino World & Trainers",
+  "short_name": "Casino",
+  "description": "Casino World bankroll game plus craps, roulette, Hold'em and Let It Ride trainers. Works offline.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#120a16",
+  "theme_color": "#120a16",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

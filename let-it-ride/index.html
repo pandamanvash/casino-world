@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Casino">
+<meta name="theme-color" content="#120a16">
+<style>html{min-height:100%;height:100%}</style>
+<title>Let It Ride Trainer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: a slate-gray felt table (two community cards on top, inscription arc, the player's three cards, three betting circles, controls) with the coach as a side rail; the strategy and paytable sit under both. Sibling to the Blackjack and Pai Gow trainers. */
+:root {
+  --felt: #3b444f;
+  --felt-deep: #14181d;
+  --rail: #0e1117;
+  --panel: #171c25;
+  --panel-2: #202734;
+  --line: #313a4b;
+  --brass: #d9ae5c;
+  --brass-dim: #9d7d43;
+  --ivory: #f5efe1;
+  --text: #e6e8ee;
+  --muted: #9ba6b9;
+  --card-red: #b4232c;
+  --card-black: #1b1d22;
+  --good: #63d196;
+  --bad: #f07563;
+  --warn: #f2bd57;
+  --even: #8fb7f0;
+  --f-display: "Gloock", "Georgia", "Times New Roman", serif;
+  --f-body: "Instrument Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --cw: clamp(58px, 17vw, 86px);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { background: var(--rail); }
+body {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--f-body);
+  font-size: 15px;
+  line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 16px 40px;
+}
+button, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:focus-visible, select:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 16px; }
+
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.brand { display: flex; align-items: baseline; gap: 10px; margin-right: auto; }
+.brand h1 { font-family: var(--f-display); font-weight: 400; font-size: 1.6rem; margin: 0; letter-spacing: .01em; color: var(--ivory); text-wrap: balance; }
+.brand span { color: var(--muted); font-size: .85rem; }
+.meters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.meter { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; display: grid; line-height: 1.2; min-width: 0; }
+.meter b { font-family: var(--f-mono); font-weight: 600; font-size: 1rem; font-variant-numeric: tabular-nums; color: var(--ivory); }
+.meter small { font-size: .68rem; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); }
+.btn-ghost { background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; color: var(--text); }
+.btn-ghost:hover { border-color: var(--brass-dim); }
+
+.settings { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px 16px; }
+.settings label { display: grid; gap: 4px; font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.settings select { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 7px 8px; text-transform: none; letter-spacing: 0; font-size: .92rem; }
+.settings .row-actions { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
+@media (max-width: 920px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.table {
+  position: relative;
+  border-radius: 28px 28px 18px 18px;
+  background: radial-gradient(ellipse 90% 70% at 50% 18%, #58636f 0%, var(--felt) 45%, var(--felt-deep) 100%);
+  box-shadow: inset 0 0 0 10px #15110d, inset 0 0 0 12px #5a3a26, inset 0 0 60px rgba(0,0,0,.45);
+  padding: 24px clamp(14px, 3vw, 32px) 22px;
+  display: grid; gap: 12px; justify-items: center; min-width: 0;
+}
+.zone { display: grid; justify-items: center; gap: 8px; width: 100%; min-width: 0; }
+.zone-label { font-size: .7rem; text-transform: uppercase; letter-spacing: .16em; color: rgba(245,239,225,.62); }
+.inscription { width: min(560px, 100%); height: auto; display: block; margin: -4px 0 -14px; }
+.inscription text { fill: rgba(217,174,92,.9); font-family: var(--f-display); letter-spacing: .14em; }
+.inscription .small { fill: rgba(245,239,225,.5); font-family: var(--f-body); font-weight: 600; letter-spacing: .2em; }
+
+.message { min-height: 2.2em; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 600; color: var(--ivory); background: rgba(0,0,0,.28); border: 1px solid rgba(217,174,92,.25); border-radius: 999px; padding: 6px 16px; max-width: 100%; font-size: .95rem; text-wrap: balance; }
+.message.win { color: var(--good); border-color: rgba(99,209,150,.4); }
+.message.lose { color: var(--bad); border-color: rgba(240,117,99,.4); }
+
+.cards { display: flex; gap: 8px; min-height: calc(var(--cw) * 1.4); justify-content: center; }
+.community .card { --cw: clamp(50px, 13vw, 72px); }
+.community .cards { min-height: calc(clamp(50px, 13vw, 72px) * 1.4); }
+.handname { font-family: var(--f-mono); font-weight: 600; background: rgba(0,0,0,.4); color: var(--ivory); border-radius: 6px; padding: 1px 10px; font-size: .84rem; min-height: 1.6em; }
+.handname.pays { color: var(--good); }
+.card {
+  width: var(--cw); aspect-ratio: 5 / 7; max-width: 100%;
+  border-radius: calc(var(--cw) * .1);
+  background: var(--ivory); color: var(--card-black);
+  box-shadow: 0 2px 0 rgba(0,0,0,.2), 0 6px 14px rgba(0,0,0,.35);
+  position: relative; flex: none;
+  font-family: var(--f-display);
+}
+.card.red { color: var(--card-red); }
+.card .ci { position: absolute; top: 5%; left: 9%; font-size: calc(var(--cw) * .28); line-height: .95; text-align: center; }
+.card .ci small { display: block; font-size: .8em; font-family: var(--f-body); }
+.card .pip { position: absolute; right: 10%; bottom: 6%; font-size: calc(var(--cw) * .46); line-height: 1; font-family: var(--f-body); }
+.card.back-face {
+  background:
+    repeating-linear-gradient(45deg, rgba(217,174,92,.35) 0 2px, transparent 2px 7px),
+    repeating-linear-gradient(-45deg, rgba(217,174,92,.35) 0 2px, transparent 2px 7px),
+    #6b2130;
+  box-shadow: inset 0 0 0 4px var(--ivory), 0 6px 14px rgba(0,0,0,.35);
+}
+.card.deal { animation: deal .32s cubic-bezier(.2,.8,.3,1) both; }
+.card.flip { animation: flip .38s ease both; }
+@keyframes deal { from { transform: translate(30px, -50px) rotate(8deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes flip { from { transform: rotateY(90deg); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .card.deal, .card.flip { animation: none; } }
+
+.spots { display: flex; gap: clamp(10px, 4vw, 28px); justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+.spot { width: 74px; height: 74px; border-radius: 50%; border: 2px solid rgba(245,239,225,.55); display: grid; place-items: center; position: relative; transition: opacity .2s ease, border-color .2s ease; }
+.spot .lab { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); font-family: var(--f-display); font-size: .95rem; color: var(--ivory); background: var(--felt); padding: 0 7px; border-radius: 6px; line-height: 1.2; }
+.spot.now { border-color: var(--brass); box-shadow: 0 0 0 4px rgba(217,174,92,.18); }
+.spot.pulled { border-style: dashed; border-color: rgba(245,239,225,.3); }
+.spot .pulled-txt { font-size: .62rem; text-transform: uppercase; letter-spacing: .1em; color: rgba(245,239,225,.6); text-align: center; line-height: 1.2; }
+.spot .res { position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+.chipstk {
+  width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center;
+  font-family: var(--f-mono); font-weight: 600; font-size: .8rem; color: #fff;
+  background: radial-gradient(circle, var(--cc) 0 52%, transparent 53%), repeating-conic-gradient(var(--cc) 0 30deg, #f5efe1 30deg 45deg);
+  box-shadow: 0 3px 0 rgba(0,0,0,.35);
+}
+.res { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; border-radius: 4px; padding: 2px 6px; }
+.res.win { background: #1f5a3c; color: #c9f5dc; }
+.res.lose { background: #6a2a22; color: #ffd9d2; }
+
+.controls { width: 100%; display: grid; gap: 10px; justify-items: center; margin-top: 8px; }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.act { min-width: 120px; padding: 11px 16px; border-radius: 10px; border: 1px solid rgba(245,239,225,.18); background: rgba(14,16,20,.78); color: var(--ivory); font-weight: 600; display: inline-flex; gap: 8px; align-items: center; justify-content: center; }
+.act kbd { font-family: var(--f-mono); font-size: .7rem; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+.act:hover:not(:disabled) { border-color: var(--brass); }
+.act:disabled { opacity: .32; cursor: not-allowed; }
+.act.primary { background: var(--brass); color: #1e1608; border-color: var(--brass); }
+.act.primary kbd { color: #3d2f12; border-color: rgba(30,22,8,.35); }
+.betrow { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
+.chip {
+  width: 50px; height: 50px; border-radius: 50%; border: 0; font-family: var(--f-mono); font-weight: 600; font-size: .85rem; color: #fff;
+  background: radial-gradient(circle, var(--cc) 0 52%, transparent 53%), repeating-conic-gradient(var(--cc) 0 30deg, #f5efe1 30deg 45deg);
+  box-shadow: 0 3px 0 rgba(0,0,0,.35);
+}
+.chip[aria-pressed="true"] { outline: 3px solid var(--brass); outline-offset: 2px; }
+.chip:disabled { opacity: .35; cursor: not-allowed; }
+.betval { font-family: var(--f-mono); font-size: 1.05rem; font-variant-numeric: tabular-nums; min-width: 96px; text-align: center; color: var(--ivory); }
+.betval small { display: block; font-family: var(--f-body); font-size: .66rem; text-transform: uppercase; letter-spacing: .12em; color: rgba(245,239,225,.6); }
+.hintline { font-size: .8rem; color: rgba(245,239,225,.62); text-align: center; margin: 0; }
+
+.coach { display: grid; gap: 12px; min-width: 0; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 10px; min-width: 0; }
+.panel h2 { font-size: .72rem; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); margin: 0; font-weight: 600; }
+.sit { font-family: var(--f-display); font-size: 1.3rem; line-height: 1.2; color: var(--ivory); text-wrap: balance; }
+.sit em { font-style: normal; color: var(--brass); }
+.step { font-size: .66rem; text-transform: uppercase; letter-spacing: .12em; font-weight: 700; color: var(--brass); }
+.reason { color: var(--text); font-size: .92rem; margin: 0; }
+.subtle { color: var(--muted); font-size: .85rem; margin: 0; }
+.evline { display: flex; flex-wrap: wrap; gap: 6px 14px; font-family: var(--f-mono); font-size: .82rem; font-variant-numeric: tabular-nums; }
+.evline span { color: var(--muted); font-family: var(--f-body); }
+.pos { color: var(--good); } .neg { color: var(--bad); } .zero { color: var(--even); }
+.fb { border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.fb.ok { border-color: rgba(99,209,150,.45); }
+.fb.no { border-color: rgba(240,117,99,.55); }
+.fb strong { font-size: .95rem; }
+.fb.ok strong { color: var(--good); }
+.fb.no strong { color: var(--bad); }
+.fb.stop { border-color: var(--warn); background: rgba(242,189,87,.08); }
+.fb.stop strong { color: var(--warn); }
+.fb.tip { border-color: rgba(217,174,92,.45); }
+.fb.tip strong { color: var(--brass); }
+.fb-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.mini { border-radius: 8px; padding: 6px 12px; border: 1px solid var(--line); background: var(--panel); font-weight: 600; font-size: .85rem; }
+.mini.go { background: var(--brass); border-color: var(--brass); color: #1e1608; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.stat b { display: block; font-family: var(--f-mono); font-size: 1.1rem; font-variant-numeric: tabular-nums; color: var(--ivory); font-weight: 600; }
+.stat small { font-size: .66rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.cats { display: grid; gap: 6px; }
+.catrow { display: grid; grid-template-columns: 140px minmax(0, 1fr) 64px; gap: 8px; align-items: center; font-size: .8rem; }
+.catrow .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.catrow .bar i { display: block; height: 100%; background: var(--good); }
+.catrow span:last-child { font-family: var(--f-mono); text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mistakes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: .84rem; }
+.mistakes li { display: grid; gap: 1px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.mistakes li:last-child { border-bottom: 0; padding-bottom: 0; }
+.mistakes b { color: var(--ivory); font-weight: 600; font-family: var(--f-mono); }
+.mistakes span { color: var(--muted); }
+.mistakes .x { color: var(--bad); }
+
+.ref { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; gap: 14px; min-width: 0; }
+.ref-head h2 { font-family: var(--f-display); font-weight: 400; font-size: 1.3rem; margin: 0; color: var(--ivory); }
+.ref-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.ref-grid h3 { font-size: .72rem; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); margin: 0 0 6px; font-weight: 600; }
+table.st { width: 100%; border-collapse: separate; border-spacing: 0 3px; font-size: .88rem; }
+.st td { background: var(--panel-2); padding: 7px 10px; vertical-align: top; }
+.st td:first-child { border-radius: 6px 0 0 6px; color: var(--ivory); }
+.st td:last-child { border-radius: 0 6px 6px 0; text-align: right; white-space: nowrap; font-weight: 700; font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; }
+.st td.ride { color: var(--good); } .st td.pull { color: var(--bad); } .st td.even { color: var(--even); }
+.st td .num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.st tr.now td { background: rgba(217,174,92,.16); box-shadow: inset 0 1px 0 var(--brass), inset 0 -1px 0 var(--brass); }
+.st tr.now td:first-child { box-shadow: inset 1px 1px 0 var(--brass), inset 0 -1px 0 var(--brass); }
+.st tr.now td:last-child { box-shadow: inset -1px 1px 0 var(--brass), inset 0 -1px 0 var(--brass); }
+.rules-note { color: var(--muted); font-size: .84rem; margin: 0; max-width: 80ch; }
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ivory); color: var(--rail); font-weight: 600; padding: 8px 16px; border-radius: 999px; box-shadow: 0 6px 20px rgba(0,0,0,.4); z-index: 20; max-width: calc(100% - 32px); text-align: center; }
+@media (max-width: 520px) {
+  .act { min-width: 0; flex: 1 1 40%; padding: 11px 8px; }
+  .act kbd { display: none; }
+  .brand h1 { font-size: 1.3rem; }
+  .brand span { display: none; }
+  .spot { width: 64px; height: 64px; }
+  .chipstk { width: 42px; height: 42px; }
+  .catrow { grid-template-columns: 112px minmax(0, 1fr) 76px; font-size: .76rem; }
+  .ref-grid { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><h1>Let It Ride Trainer</h1><span>Ride or pull back. Get coached on every bet.</span></div>
+    <div class="meters" id="meters"></div>
+    <button class="btn-ghost" id="toggleSettings" aria-expanded="false" aria-controls="settings">Trainer settings</button>
+  </header>
+
+  <section class="settings" id="settings" hidden aria-label="Trainer settings">
+    <label for="optCoach">Coach style
+      <select id="optCoach"><option value="stop">Stop me before a mistake</option><option value="review">Grade me after I decide</option><option value="tip">Show the right play first</option></select>
+    </label>
+    <label for="optDrill">Practice
+      <select id="optDrill">
+        <option value="all">Full game, random hands</option>
+        <option value="three">Drill: first decision (3 cards)</option>
+        <option value="four">Drill: second decision (4 cards)</option>
+        <option value="hard">Drill: draws and close calls</option>
+      </select>
+    </label>
+    <label for="optSpeed">Pace
+      <select id="optSpeed"><option value="normal">Reveal cards one at a time</option><option value="fast">Fast (no pauses)</option></select>
+    </label>
+    <div class="row-actions">
+      <button class="btn-ghost" id="resetStats">Reset stats</button>
+      <button class="btn-ghost" id="resetBank">Reset bankroll</button>
+    </div>
+  </section>
+
+  <div class="layout">
+    <section class="table" aria-label="Let It Ride table">
+      <div class="zone community">
+        <div class="zone-label">Community cards</div>
+        <div class="cards" id="community"></div>
+      </div>
+      <svg class="inscription" viewBox="0 0 560 120" aria-hidden="true">
+        <defs><path id="arcA" d="M40,30 Q280,120 520,30"/><path id="arcB" d="M20,52 Q280,150 540,52"/></defs>
+        <text font-size="22" text-anchor="middle"><textPath href="#arcA" startOffset="50%">LET IT RIDE</textPath></text>
+        <text class="small" font-size="10" text-anchor="middle"><textPath href="#arcB" startOffset="50%">PAIR OF TENS OR BETTER PAYS  ·  ROYAL FLUSH PAYS 1,000 TO 1</textPath></text>
+      </svg>
+      <div class="message" id="message" role="status" aria-live="polite"></div>
+      <div class="zone">
+        <div class="cards" id="hand"></div>
+        <div class="handname" id="handname" aria-live="polite"></div>
+      </div>
+      <div class="spots" id="spots" aria-label="Your three bets"></div>
+      <div class="controls" id="controls"></div>
+    </section>
+
+    <aside class="coach" aria-label="Coach">
+      <div class="panel" id="coachNow"></div>
+      <div class="panel" id="coachStats"></div>
+      <div class="panel" id="coachMistakes"></div>
+    </aside>
+  </div>
+
+  <section class="ref" aria-label="Strategy reference">
+    <div class="ref-head"><h2>Strategy at this table</h2></div>
+    <div class="ref-grid">
+      <div><h3>Bet 1 · after your 3 cards</h3><table class="st" id="ref3"></table></div>
+      <div><h3>Bet 2 · after the first community card</h3><table class="st" id="ref4"></table></div>
+      <div><h3>Paytable · per bet still up</h3><table class="st" id="refPay"></table></div>
+    </div>
+    <p class="rules-note">You place three equal bets and get three cards. Two community cards are dealt face down. After looking at your cards you can pull back bet 1. The first community card is turned, and you can pull back bet 2. The last card is turned and the $ bet always plays. Each bet still up pays on the final five-card hand by the paytable; a pair of 10s or better is the smallest winner. The coach grades against the exact expected value of each choice, worked out over every card that could still come. The two rows marked "Either" are exactly break-even.</p>
+  </section>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+// ---------- pure game logic (no DOM) ----------
+const LIR = (() => {
+  const SUITS = ['s', 'h', 'd', 'c'];
+  const FULL = [];
+  let n = 0;
+  for (const s of SUITS) for (let r = 2; r <= 14; r++) FULL.push({ r, s, id: n++ });
+  // Net payout per bet left up. Standard paytable 1.
+  const PAY = [
+    ['royal', 'Royal flush', 1000], ['sf', 'Straight flush', 200], ['quads', 'Four of a kind', 50],
+    ['fh', 'Full house', 11], ['flush', 'Flush', 8], ['straight', 'Straight', 5],
+    ['trips', 'Three of a kind', 3], ['twopair', 'Two pair', 2], ['pair', 'Pair of 10s or better', 1]
+  ];
+  const MULT = Object.fromEntries(PAY.map((p) => [p[0], p[2]]));
+
+  function counts(cards) {
+    const m = {};
+    for (const c of cards) m[c.r] = (m[c.r] || 0) + 1;
+    return Object.keys(m).map((r) => [m[r], +r]).sort((a, b) => b[0] - a[0] || b[1] - a[1]);
+  }
+  function hand5(cards) {
+    const g = counts(cards);
+    const flush = cards.every((c) => c.s === cards[0].s);
+    let st = 0;
+    if (g.length === 5) {
+      const rs = g.map((x) => x[1]);
+      if (rs[0] - rs[4] === 4) st = rs[0]; else if (rs[0] === 14 && rs[1] === 5) st = 5;
+    }
+    if (st && flush) return st === 14 ? 'royal' : 'sf';
+    if (g[0][0] === 4) return 'quads';
+    if (g[0][0] === 3 && g[1][0] === 2) return 'fh';
+    if (flush) return 'flush';
+    if (st) return 'straight';
+    if (g[0][0] === 3) return 'trips';
+    if (g[0][0] === 2 && g[1][0] === 2) return 'twopair';
+    if (g[0][0] === 2) return g[0][1] >= 10 ? 'pair' : 'lowpair';
+    return 'high';
+  }
+  const payOf = (k) => (k in MULT ? MULT[k] : -1);
+
+  // Exact EV of a bet left riding, given the known cards (3 or 4 of the 5).
+  function evRide(known) {
+    const ids = new Set(known.map((c) => c.id));
+    const rest = FULL.filter((c) => !ids.has(c.id));
+    let sum = 0, cnt = 0;
+    if (known.length === 4) {
+      for (const c of rest) { sum += payOf(hand5([...known, c])); cnt++; }
+    } else {
+      for (let i = 0; i < rest.length; i++) for (let j = i + 1; j < rest.length; j++) { sum += payOf(hand5([...known, rest[i], rest[j]])); cnt++; }
+    }
+    return sum / cnt;
+  }
+
+  // Rule-of-thumb strategy (Wizard of Odds), used to explain and to light the reference table.
+  // Returns { ride, row, cat, d } where ride is true, false, or 'even' (break-even, either is fine).
+  function rule3(cards) {
+    const g = counts(cards);
+    const rs = g.map((x) => x[1]);
+    if (g[0][0] === 3) return { ride: true, row: 'pay3', cat: 'p3', d: { made: 'Three ' + rp(rs[0]) } };
+    if (g[0][0] === 2) return g[0][1] >= 10
+      ? { ride: true, row: 'pay3', cat: 'p3', d: { made: 'Pair of ' + rp(g[0][1]) } }
+      : { ride: false, row: 'lowpair3', cat: 'n3', d: { p: g[0][1] } };
+    const suited = cards.every((c) => c.s === cards[0].s);
+    const high = rs.filter((r) => r >= 10).length;
+    if (!suited) return { ride: false, row: 'junk3', cat: 'n3', d: {} };
+    let spread = rs[0] - rs[2] + 1;
+    if (rs[0] === 14) spread = Math.min(spread, rs[1] - 1 + 1);
+    const lowAce = rs[0] === 14 && rs[1] <= 5;
+    if (high === 3) return { ride: true, row: 'royal3', cat: 'd3', d: {} };
+    if (spread === 3) {
+      if ((rs[0] === 4 && rs[2] === 2) || (rs[0] === 14 && rs[1] === 3)) return { ride: false, row: 'sfexcept3', cat: 'd3', d: {} };
+      return { ride: true, row: 'sfconn3', cat: 'd3', d: {} };
+    }
+    if (spread === 4 && (high >= 1 && !lowAce)) return { ride: true, row: 'sfgap1', cat: 'd3', d: { high } };
+    if (spread === 5 && high >= 2) return { ride: true, row: 'sfgap2', cat: 'd3', d: { high } };
+    if (spread <= 5) return { ride: false, row: 'sfweak3', cat: 'd3', d: { spread, high, lowAce } };
+    return { ride: false, row: 'suited3', cat: 'd3', d: {} };
+  }
+  function straightOuts(cards) {
+    const set = new Set(cards.map((c) => c.r));
+    if (set.size !== 4) return 0;
+    let outs = 0;
+    for (let x = 2; x <= 14; x++) {
+      if (set.has(x)) continue;
+      const s = new Set(set); s.add(x);
+      const arr = [...s].sort((a, b) => b - a);
+      if (arr[0] - arr[4] === 4 || (arr[0] === 14 && arr[1] === 5)) outs++;
+    }
+    return outs;
+  }
+  function rule4(cards) {
+    const g = counts(cards);
+    const rs = g.map((x) => x[1]);
+    const kind = g[0][0] === 4 ? 'quads' : g[0][0] === 3 ? 'trips' : g[0][0] === 2 && g[1][0] === 2 ? 'twopair'
+      : g[0][0] === 2 ? (g[0][1] >= 10 ? 'pair' : 'lowpair') : 'high';
+    if (kind !== 'high' && kind !== 'lowpair') {
+      const name = { pair: 'Pair of ' + rp(g[0][1]), twopair: 'Two pair', trips: 'Three ' + rp(rs[0]), quads: 'Four ' + rp(rs[0]) }[kind];
+      return { ride: true, row: 'pay4', cat: 'p4', d: { made: name } };
+    }
+    if (kind === 'lowpair') return { ride: false, row: 'lowpair4', cat: 'n4', d: { p: g[0][1] } };
+    if (cards.every((c) => c.s === cards[0].s)) return { ride: true, row: 'flush4', cat: 'f4', d: {} };
+    const outs = straightOuts(cards);
+    const high = rs.filter((r) => r >= 10).length;
+    if (outs === 2) return high >= 1 ? { ride: true, row: 'open4', cat: 's4', d: { high } } : { ride: 'even', row: 'openlow4', cat: 's4', d: {} };
+    if (outs === 1) return high === 4 ? { ride: 'even', row: 'insidehigh4', cat: 's4', d: {} } : { ride: false, row: 'inside4', cat: 's4', d: { high } };
+    return { ride: false, row: 'junk4', cat: 'n4', d: { high } };
+  }
+  function rp(r) { return ({ 11: 'Jacks', 12: 'Queens', 13: 'Kings', 14: 'Aces', 6: '6s' })[r] || (r + 's'); }
+
+  return { FULL, PAY, MULT, hand5, payOf, evRide, rule3, rule4, straightOuts, counts };
+})();
+</script>
+
+<script>
+(() => {
+  const KEY = 'letitride-trainer.v1';
+  const EPS = 1e-9;
+  const SYM = { s: '♠', h: '♥', d: '♦', c: '♣' };
+  const CATS = [['p3', '3 cards · paying hand'], ['d3', '3 cards · suited draws'], ['n3', '3 cards · low pair, junk'], ['p4', '4 cards · paying hand'], ['f4', '4 cards · flush draws'], ['s4', '4 cards · straight draws'], ['n4', '4 cards · low pair, junk']];
+  const UNITS = [[5, '#b23a3a'], [10, '#2b5fa8'], [25, '#2f7d5b'], [100, '#2a2d33']];
+  const $ = (s) => document.querySelector(s);
+  const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const R = { coach: 'stop', drill: 'all', speed: 'normal' };
+  const blankStats = () => ({ dec: 0, ok: 0, streak: 0, best: 0, hands: 0, net: 0, lost: 0, cat: {}, mistakes: [] });
+  let stats = blankStats();
+  let bankroll = 1000;
+  let unit = 25;
+  const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } })();
+  if (saved) {
+    Object.assign(R, saved.R || {});
+    if (saved.stats) stats = Object.assign(blankStats(), saved.stats);
+    if (typeof saved.bankroll === 'number') bankroll = saved.bankroll;
+    if (typeof saved.unit === 'number') unit = saved.unit;
+  }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ R, stats, bankroll, unit })); } catch (e) {} };
+
+  // ---------- names ----------
+  const rn = (r) => ({ 11: 'J', 12: 'Q', 13: 'K', 14: 'A' })[r] || String(r);
+  const rw = (r) => ({ 11: 'Jack', 12: 'Queen', 13: 'King', 14: 'Ace' })[r] || String(r);
+  const rp = (r) => ({ 11: 'Jacks', 12: 'Queens', 13: 'Kings', 14: 'Aces', 6: '6s' })[r] || (r + 's');
+  const cardTxt = (c) => rn(c.r) + SYM[c.s];
+  const sortCards = (cs) => cs.slice().sort((a, b) => b.r - a.r || a.s.localeCompare(b.s));
+  const cardsTxt = (cs) => sortCards(cs).map(cardTxt).join(' ');
+  const PAYNAME = Object.fromEntries(LIR.PAY.map((p) => [p[0], p[1]]));
+  function name5(cards) {
+    const k = LIR.hand5(cards);
+    const g = LIR.counts(cards);
+    if (k === 'pair' || k === 'lowpair') return 'Pair of ' + rp(g[0][1]);
+    if (k === 'high') return rw(g[0][1]) + ' high';
+    if (k === 'trips') return 'Three ' + rp(g[0][1]);
+    if (k === 'quads') return 'Four ' + rp(g[0][1]);
+    if (k === 'twopair') return `Two pair, ${rp(g[0][1])} and ${rp(g[1][1])}`;
+    if (k === 'fh') return `${rp(g[0][1])} full of ${rp(g[1][1])}`;
+    return PAYNAME[k];
+  }
+  // What a player at the table can see in their partial hand, without hinting at the play.
+  function partialName(cards) {
+    const g = LIR.counts(cards);
+    let t;
+    if (g[0][0] === 4) t = 'Four ' + rp(g[0][1]);
+    else if (g[0][0] === 3) t = 'Three ' + rp(g[0][1]);
+    else if (g[0][0] === 2 && g[1] && g[1][0] === 2) t = `Two pair, ${rp(g[0][1])} and ${rp(g[1][1])}`;
+    else if (g[0][0] === 2) t = 'Pair of ' + rp(g[0][1]);
+    else t = rw(g[0][1]) + ' high';
+    if (g[0][0] === 1 && cards.every((c) => c.s === cards[0].s)) t += ', all one suit';
+    return t;
+  }
+  const evTxt = (x) => Math.abs(x) < EPS ? '<b class="zero">±0.000</b>' : `<b class="${x > 0 ? 'pos' : 'neg'}">${x > 0 ? '+' : '−'}${Math.abs(x).toFixed(3)}</b>`;
+  function money(n) { return '$' + (Number.isInteger(n) ? n.toLocaleString('en-US') : n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })); }
+  const signed = (n) => n === 0 ? '$0' : (n > 0 ? '+' : '−') + money(Math.abs(n));
+
+  // ---------- explanations ----------
+  const LABEL = {
+    pay3: (d) => `${d.made}, already a paying hand`, royal3: () => 'Three to a royal flush', sfconn3: () => 'Three suited cards in a row',
+    sfgap1: () => 'Three to a straight flush, one gap', sfgap2: () => 'Three to a straight flush, two gaps', sfexcept3: () => 'Suited A-2-3 or 2-3-4',
+    sfweak3: () => 'A weak straight flush draw', lowpair3: (d) => `Pair of ${rp(d.p)}, which does not pay`, suited3: () => 'Three suited cards, spread too far', junk3: () => 'No pair, no straight flush draw',
+    pay4: (d) => `${d.made}, already a paying hand`, flush4: () => 'Four to a flush', open4: () => 'Open-ended straight draw with a high card',
+    openlow4: () => 'Open-ended straight draw, all low cards', insidehigh4: () => 'Inside straight draw, all high cards', inside4: () => 'Inside straight draw',
+    lowpair4: (d) => `Pair of ${rp(d.p)}, which does not pay`, junk4: () => 'No pair and no draw'
+  };
+  const WHY = {
+    pay3: () => 'You already have a winner, and no two cards can take it away. Always let it ride.',
+    royal3: () => 'All three cards are 10 or higher and suited. Any of them can pair up for a win, and the royal, straight flush, flush and straight chances make this one of the best first-bet holdings.',
+    sfconn3: () => 'Three suited cards in a row can still make a straight flush in more than one way, plus flushes and straights. That is worth riding even with no high cards.',
+    sfexcept3: () => 'These two runs are the exception to "suited in a row". Being at the bottom of the deck they make fewer straights, and they have no 10s or higher to pair. Pull it back.',
+    sfgap1: (d) => `One gap leaves fewer straight flush chances, but your ${d.high === 1 ? 'high card' : d.high + ' high cards'} can pair for a win. That tips it into a ride.`,
+    sfgap2: () => 'Two gaps is the weakest straight flush draw that is still worth riding, and only because two high cards give you extra pairs to hit.',
+    sfweak3: (d) => d.spread === 4 ? `With one gap you need at least one card 10 or higher to ride${d.lowAce ? '. Your Ace is being played low here, so it does not count' : ', and you have none'}. Pull it back.`
+      : `With two gaps you need at least two cards 10 or higher to ride, and you have ${d.high === 0 ? 'none' : 'only one'}. Pull it back.`,
+    lowpair3: (d) => `A pair of ${rp(d.p)} is not a winner yet. It only pays if it improves to two pair or better, which is not often enough. Pull it back.`,
+    suited3: () => 'Three suited cards spread too far apart for a straight flush. A flush alone, two cards away, does not come often enough to ride the first bet. Pull it back.',
+    junk3: () => 'Two more cards rarely turn this into a winner. Pull the first bet back; the $ bet still plays, so you give up nothing by waiting.',
+    pay4: () => 'You already have a winner with one card to come. Always let it ride.',
+    flush4: () => 'Nine of the 48 cards left make a flush, which pays 8 to 1. That is well ahead even before counting pairs. Let it ride.',
+    open4: (d) => `Eight cards complete the straight for 5 to 1, and your ${d.high === 1 ? 'high card adds' : d.high + ' high cards add'} pairing chances on top. Let it ride.`,
+    openlow4: () => 'Eight cards make the straight at 5 to 1, and the other 40 lose: 8 × 5 = 40, so riding and pulling are worth exactly the same. Either choice is correct.',
+    insidehigh4: () => 'Four cards make the straight at 5 to 1 and twelve more pair a high card at even money: 20 + 12 = 32 wins against 32 losses. Exactly break-even, so either choice is correct.',
+    inside4: () => 'Only four cards complete an inside straight, and you lack the four high cards that would make it break even. Pull it back.',
+    lowpair4: (d) => `A pair of ${rp(d.p)} only pays if the last card makes two pair or trips, which is 8 cards out of 48. Pull it back.`,
+    junk4: (d) => d.high ? `Pairing a high card with the last card wins only 3 times out of 48 per high card. Pull it back.` : 'Nothing can win here except a lucky pair of 10s or better, and you hold no high cards to pair. Pull it back.'
+  };
+
+  const REF3 = [
+    [['pay3'], 'Any paying hand: pair of 10s or better, or three of a kind', 'ride'],
+    [['royal3'], 'Three to a royal flush (suited, all 10 or higher)', 'ride'],
+    [['sfconn3'], 'Three suited in a row, 3-4-5 up to 9-10-J', 'ride'],
+    [['sfgap1'], 'Three to a straight flush with one gap (like 7-8-10) and at least one 10 or higher', 'ride'],
+    [['sfgap2'], 'Three to a straight flush with two gaps (like 9-J-K) and at least two 10s or higher', 'ride'],
+    [['sfexcept3'], 'Suited A-2-3 or 2-3-4', 'pull'],
+    [['sfweak3'], 'Any other straight flush draw. An Ace played low, as in A-2-4, is not a high card', 'pull'],
+    [['lowpair3'], 'Pair of 9s or lower', 'pull'],
+    [['suited3', 'junk3'], 'Everything else, including three suited cards spread too far apart', 'pull']
+  ];
+  const REF4 = [
+    [['pay4'], 'Any paying hand: pair of 10s or better, two pair, trips, quads', 'ride'],
+    [['flush4'], 'Four to a flush', 'ride'],
+    [['open4'], 'Four to an open-ended straight with at least one 10 or higher (like 8-9-10-J)', 'ride'],
+    [['openlow4'], 'Four to an open-ended straight, all 9 or lower (like 5-6-7-8)', 'even'],
+    [['insidehigh4'], 'Four to an inside straight, all 10 or higher (like 10-J-Q-A or J-Q-K-A)', 'even'],
+    [['inside4'], 'Any other inside straight draw, including A-2-3-4', 'pull'],
+    [['lowpair4'], 'Pair of 9s or lower', 'pull'],
+    [['junk4'], 'Everything else', 'pull']
+  ];
+  const PLAY = { ride: 'Ride', pull: 'Pull back', even: 'Either' };
+
+  // ---------- state ----------
+  const S = { phase: 'bet', cards: [], comm: [], shown: 0, up: [true, true, true], hand: 0, decision: 0, scored: -1, hint: -1,
+    spot: null, pending: null, log: [], auto: [], result: null, message: 'Pick a bet size and deal.', tone: '', busy: false };
+  const seen = new Set();
+
+  function rand(n) {
+    if (window.crypto && crypto.getRandomValues) { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; }
+    return Math.floor(Math.random() * n);
+  }
+  function shuffled() {
+    const d = LIR.FULL.slice();
+    for (let i = d.length - 1; i > 0; i--) { const j = rand(i + 1); [d[i], d[j]] = [d[j], d[i]]; }
+    return d;
+  }
+  function drillOk(d) {
+    const three = d.slice(0, 3), four = d.slice(0, 4);
+    const r3 = LIR.rule3(three), r4 = LIR.rule4(four);
+    switch (R.drill) {
+      case 'three': return r3.row !== 'junk3' || rand(5) === 0;
+      case 'four': return r4.row !== 'junk4' || rand(5) === 0;
+      case 'hard': {
+        const i3 = r3.cat === 'd3' || r3.row === 'lowpair3';
+        const i4 = r4.cat === 'f4' || r4.cat === 's4' || r4.row === 'lowpair4';
+        return i3 || i4 || rand(8) === 0;
+      }
+    }
+    return true;
+  }
+  function toast(msg) {
+    const t = $('#toast'); t.textContent = msg; t.hidden = false;
+    clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 2400);
+  }
+  const pause = (ms) => (R.speed === 'fast' || reduced) ? 60 : ms;
+  const known = () => S.phase === 'd2' ? [...S.cards, S.comm[0]] : S.cards;
+  function readSpot() {
+    const step = S.phase === 'd1' ? 1 : 2;
+    const k = known();
+    return { step, cards: k, ev: LIR.evRide(k), rule: step === 1 ? LIR.rule3(k) : LIR.rule4(k) };
+  }
+  const bookRide = (ev) => ev > EPS;
+
+  function deal() {
+    if (S.busy || (S.phase !== 'bet' && S.phase !== 'done')) return;
+    if (unit * 3 > bankroll) { toast('Three bets of that size are more than your bankroll. Pick a smaller chip or reset the bankroll.'); return; }
+    bankroll -= unit * 3;
+    let d = shuffled();
+    for (let i = 0; i < 5000 && !drillOk(d); i++) d = shuffled();
+    // Keep the drill's chosen 4th card as the first community card; sort only the player's three.
+    S.cards = sortCards(d.slice(0, 3));
+    S.comm = [d[3], d[4]];
+    S.shown = 0; S.up = [true, true, true]; S.hand++; S.pending = null; S.log = []; S.auto = []; S.result = null;
+    S.message = ''; S.tone = '';
+    if (R.drill === 'four') {
+      S.phase = 'd1';
+      autoPlay(1);
+      S.shown = 1; S.phase = 'd2';
+    } else S.phase = 'd1';
+    S.decision++; S.spot = readSpot();
+    save(); render();
+  }
+  function autoPlay(step) {
+    const sp = readSpot();
+    const ride = bookRide(sp.ev);
+    S.auto.push({ step, ride, rule: sp.rule, ev: sp.ev });
+    if (!ride) { S.up[step - 1] = false; bankroll += unit; }
+  }
+  function decide(ride) {
+    if ((S.phase !== 'd1' && S.phase !== 'd2') || S.pending || S.busy) return;
+    const sp = S.spot;
+    const right = sp.ev > EPS ? ride : sp.ev < -EPS ? !ride : true;
+    const g = Object.assign({}, sp, { ride, right, cost: right ? 0 : Math.abs(sp.ev) });
+    if (S.scored !== S.decision) { score(g); S.scored = S.decision; }
+    if (R.coach === 'stop' && !right) { S.pending = g; render(); return; }
+    commit(g);
+  }
+  function score(g) {
+    stats.dec++;
+    const c = stats.cat[g.rule.cat] || (stats.cat[g.rule.cat] = [0, 0]);
+    c[0]++;
+    if (g.right) { stats.ok++; c[1]++; stats.streak++; stats.best = Math.max(stats.best, stats.streak); }
+    else {
+      stats.streak = 0; stats.lost += g.cost;
+      stats.mistakes.unshift({ cards: cardsTxt(S.cards) + (g.step === 2 ? ' + ' + cardTxt(S.comm[0]) : ''), step: g.step, you: g.ride ? 'Let it ride' : 'Pulled back', ev: g.ev });
+      stats.mistakes = stats.mistakes.slice(0, 8);
+    }
+    save();
+  }
+  function takeBack() { S.pending = null; render(); }
+  function commit(g) {
+    S.pending = null;
+    S.log.unshift(g);
+    if (!g.ride) { S.up[g.step - 1] = false; bankroll += unit; }
+    S.busy = true; S.phase = 'reveal';
+    S.message = g.step === 1 ? 'Turning the first community card…' : 'Turning the last community card…';
+    save(); render();
+    setTimeout(() => {
+      if (g.step === 1) {
+        S.shown = 1;
+        if (R.drill === 'three') {
+          S.phase = 'd2'; autoPlay(2); S.phase = 'reveal';
+          S.message = 'Turning the last community card…'; render();
+          setTimeout(() => { S.shown = 2; settle(); }, pause(550));
+          return;
+        }
+        S.phase = 'd2'; S.busy = false; S.message = ''; S.decision++; S.spot = readSpot();
+        render();
+      } else { S.shown = 2; settle(); }
+    }, pause(550));
+  }
+  function settle() {
+    const five = [...S.cards, ...S.comm];
+    const kind = LIR.hand5(five), m = LIR.payOf(kind);
+    let net = 0;
+    const per = S.up.map((u) => { if (!u) return null; if (m > 0) { bankroll += unit + m * unit; net += m * unit; return m * unit; } net -= unit; return -unit; });
+    const live = S.up.filter(Boolean).length;
+    S.result = { kind, m, per, net };
+    stats.hands++; stats.net += net;
+    if (m > 0) { S.message = `${name5(five)} pays ${m} to 1 on ${live} bet${live > 1 ? 's' : ''}. Net ${signed(net)}.`; S.tone = 'win'; }
+    else { S.message = `${name5(five)} does not pay. ${live === 1 ? 'Only the $ bet was up' : live + ' bets were up'}: net ${signed(net)}.`; S.tone = live === 1 ? '' : 'lose'; }
+    S.phase = 'done'; S.busy = false;
+    if (unit * 3 > bankroll) { const fit = UNITS.map((u) => u[0]).filter((v) => v * 3 <= bankroll); if (fit.length) unit = fit[fit.length - 1]; }
+    save(); render();
+  }
+
+  // ---------- render ----------
+  function cardHTML(c, opts = {}) {
+    const key = (opts.comm ? 'c' : 'p') + S.hand + '-' + c.id + (opts.hidden ? 'h' : 'f');
+    const fresh = !seen.has(key) ? (opts.comm && !opts.hidden && S.hand ? ' flip' : ' deal') : ''; seen.add(key);
+    if (opts.hidden) return `<div class="card back-face${fresh}" aria-label="Face-down card"></div>`;
+    const red = c.s === 'h' || c.s === 'd';
+    const label = `${rw(c.r)} of ${({ s: 'spades', h: 'hearts', d: 'diamonds', c: 'clubs' })[c.s]}`;
+    return `<div class="card${red ? ' red' : ''}${fresh}" role="img" aria-label="${label}"><span class="ci">${rn(c.r)}<small>${SYM[c.s]}</small></span><span class="pip">${SYM[c.s]}</span></div>`;
+  }
+  function renderMeters() {
+    const acc = stats.dec ? Math.round(stats.ok / stats.dec * 100) + '%' : '–';
+    $('#meters').innerHTML = `<div class="meter"><small>Bankroll</small><b>${money(bankroll)}</b></div><div class="meter"><small>Accuracy</small><b>${acc}</b></div><div class="meter"><small>Streak</small><b>${stats.streak}</b></div>`;
+  }
+  function renderTable() {
+    $('#community').innerHTML = S.comm.length ? S.comm.map((c, i) => cardHTML(c, { comm: true, hidden: i >= S.shown })).join('') : '';
+    const m = $('#message');
+    m.textContent = S.message || (S.phase === 'd1' ? 'Bet 1: let it ride or pull it back?' : S.phase === 'd2' ? 'Bet 2: let it ride or pull it back?' : ' ');
+    m.className = 'message ' + (S.tone || '');
+    $('#hand').innerHTML = S.cards.map((c) => cardHTML(c)).join('');
+    const hn = $('#handname');
+    if (S.phase === 'done' && S.result) { hn.textContent = name5([...S.cards, ...S.comm]); hn.className = 'handname' + (S.result.m > 0 ? ' pays' : ''); }
+    else if (S.cards.length) { hn.textContent = partialName(S.shown ? [...S.cards, S.comm[0]] : S.cards); hn.className = 'handname'; }
+    else { hn.textContent = ''; }
+    hn.hidden = !S.cards.length;
+
+    const col = (UNITS.find((u) => u[0] === unit) || UNITS[2])[1];
+    const now = S.phase === 'd1' ? 0 : S.phase === 'd2' ? 1 : -1;
+    $('#spots').innerHTML = ['1', '2', '$'].map((lab, i) => {
+      const up = S.cards.length ? S.up[i] : true;
+      const r = S.result && S.result.per[i];
+      const badge = S.result && r != null ? `<span class="res ${r > 0 ? 'win' : 'lose'}">${r > 0 ? '+' + money(r) : 'Lose'}</span>` : '';
+      return `<div class="spot${up ? '' : ' pulled'}${i === now ? ' now' : ''}" aria-label="Bet ${lab === '$' ? 'dollar sign' : lab}: ${up ? money(unit) + ' up' : 'pulled back'}">
+        <span class="lab">${lab}</span>${up ? `<span class="chipstk" style="--cc:${col}">${unit}</span>` : '<span class="pulled-txt">Pulled<br>back</span>'}${badge}</div>`;
+    }).join('');
+  }
+  function renderControls() {
+    const c = $('#controls');
+    if (S.phase === 'd1' || S.phase === 'd2' || S.phase === 'reveal') {
+      const dis = S.phase === 'reveal' || S.pending;
+      c.innerHTML = `<div class="actions">
+        <button class="act primary" data-ride="1" ${dis ? 'disabled' : ''}>Let it ride<kbd>R</kbd></button>
+        <button class="act" data-pull="1" ${dis ? 'disabled' : ''}>Pull back<kbd>P</kbd></button>
+        <button class="act" data-hint="1" ${dis || R.coach === 'tip' || S.hint === S.decision ? 'disabled' : ''}>Hint<kbd>?</kbd></button>
+      </div><p class="hintline">The $ bet always plays. You decide bets 1 and 2.</p>`;
+      return;
+    }
+    c.innerHTML = `<div class="betrow">
+        ${UNITS.map(([v, col]) => `<button class="chip" style="--cc:${col}" data-unit="${v}" aria-pressed="${v === unit}" aria-label="${money(v)} per bet" ${v * 3 > bankroll ? 'disabled' : ''}>${v}</button>`).join('')}
+        <div class="betval"><small>3 bets of</small>${money(unit)}</div>
+        <button class="act primary" data-deal="1" ${unit * 3 > bankroll ? 'disabled' : ''}>${S.phase === 'done' ? 'Next hand' : 'Deal'}<kbd>Space</kbd></button>
+      </div>${bankroll < 15 ? `<p class="subtle">Bankroll is too low for three bets. <button class="mini go" data-rebuy="1">Rebuy $1,000</button></p>` : ''}`;
+  }
+  function evBlock(sp) {
+    const dollars = sp.ev * unit;
+    return `<div class="evline"><span>Ride</span>${evTxt(sp.ev)}<span>per $1 bet · pull back</span><b class="zero">0</b></div>
+      <p class="subtle">On your ${money(unit)} bet, riding is worth about ${Math.abs(dollars) < 0.005 ? 'nothing either way' : (dollars > 0 ? '+' : '−') + money(Math.round(Math.abs(dollars) * 100) / 100)} on average.</p>`;
+  }
+  const playOf = (sp) => sp.ev > EPS ? 'Let it ride' : sp.ev < -EPS ? 'Pull it back' : 'Either play is correct';
+  const stepName = (st) => st === 1 ? 'Bet 1 · your three cards' : 'Bet 2 · four cards known';
+  function lesson(sp) {
+    return `<p class="reason"><b>${LABEL[sp.rule.row](sp.rule.d)}.</b> ${WHY[sp.rule.row](sp.rule.d)}</p>${evBlock(sp)}`;
+  }
+  function feedbackHTML(g) {
+    const verdict = g.right ? (Math.abs(g.ev) < EPS ? 'Fine. This one is exactly break-even.' : `Correct. ${g.ride ? 'Let it ride' : 'Pull it back'}.`) : `Not quite. ${playOf(g)}.`;
+    return `<div class="fb ${g.right ? 'ok' : 'no'}"><span class="step">${stepName(g.step)} · ${cardsTxt(g.cards)}</span><strong>${verdict}</strong>${lesson(g)}</div>`;
+  }
+  function autoHTML(a) {
+    return `<div class="fb"><span class="step">${stepName(a.step)} · played by the book</span><p class="reason">${a.ride ? 'Let it ride' : 'Pulled back'}: ${LABEL[a.rule.row](a.rule.d).replace(/^./, (x) => x.toLowerCase())}.</p></div>`;
+  }
+  function renderCoach() {
+    let html = '<h2>Coach</h2>';
+    const deciding = S.phase === 'd1' || S.phase === 'd2';
+    if (deciding && S.spot) {
+      const sp = S.spot;
+      html += `<span class="step">${stepName(sp.step)}</span><div class="sit"><em>${cardsTxt(sp.cards)}</em><br>${partialName(sp.cards)}</div>`;
+      if (S.pending) {
+        const g = S.pending;
+        html += `<div class="fb stop"><strong>Hold on. The right play is: ${playOf(g).toLowerCase()}.</strong>${lesson(g)}
+          <div class="fb-actions"><button class="mini go" data-undo="1">Take it back</button><button class="mini" data-force="1">${g.ride ? 'Ride' : 'Pull back'} anyway</button></div></div>`;
+      } else if (R.coach === 'tip' || S.hint === S.decision) {
+        html += `<div class="fb tip"><strong>${playOf(sp)}.</strong>${lesson(sp)}</div>`;
+      } else {
+        html += `<div class="fb-actions"><button class="mini" data-hint="1">Show me the right play</button></div><p class="subtle">${sp.step === 1 ? 'Ride bet 1, or pull it back for free?' : 'One card to come. Ride bet 2, or pull it back?'}</p>`;
+      }
+    } else if (S.cards.length && (S.log.length || S.auto.length)) {
+      if (S.phase === 'done' && S.result) {
+        html += `<div class="sit">${name5([...S.cards, ...S.comm])}</div><p class="subtle">${S.result.m > 0 ? `Pays ${S.result.m} to 1 on each bet still up.` : 'Below a pair of 10s, so every bet still up loses.'} Results do not change whether a decision was right: the coach grades the odds at the moment you chose.</p>`;
+      }
+    } else {
+      html += `<div class="sit">Ready to deal</div><p class="subtle">${R.drill === 'all' ? 'Random hands from a fresh deck each time.' : 'Drill mode: ' + $('#optDrill').selectedOptions[0].textContent.replace('Drill: ', '') + '.'} Press Space to deal, then R to let it ride or P to pull back. Press ? for a hint.</p>`;
+    }
+    const items = [...S.log.map((g) => ({ st: g.step, h: feedbackHTML(g) })), ...S.auto.map((a) => ({ st: a.step, h: autoHTML(a) }))].sort((a, b) => b.st - a.st);
+    html += items.map((x) => x.h).join('');
+    $('#coachNow').innerHTML = html;
+
+    const acc = stats.dec ? Math.round(stats.ok / stats.dec * 100) + '%' : '–';
+    $('#coachStats').innerHTML = `<h2>Your accuracy</h2>
+      <div class="stats">
+        <div class="stat"><b>${acc}</b><small>${stats.ok} of ${stats.dec} decisions</small></div>
+        <div class="stat"><b>${stats.best}</b><small>Best streak</small></div>
+        <div class="stat"><b>${stats.lost ? '−' + stats.lost.toFixed(2) : '0'}</b><small>Bets of EV given up</small></div>
+        <div class="stat"><b>${stats.hands}</b><small>Hands played</small></div>
+        <div class="stat"><b>${signed(stats.net)}</b><small>Net result</small></div>
+      </div>
+      <div class="cats">${CATS.map(([k, label]) => { const c = stats.cat[k] || [0, 0]; const p = c[0] ? c[1] / c[0] : 0;
+        return `<div class="catrow"><span>${label}</span><div class="bar"><i style="width:${c[0] ? p * 100 : 0}%"></i></div><span>${c[0] ? Math.round(p * 100) + '% · ' + c[0] : '–'}</span></div>`; }).join('')}</div>`;
+    $('#coachMistakes').innerHTML = `<h2>Recent misses</h2>` + (stats.mistakes.length
+      ? `<ul class="mistakes">${stats.mistakes.map((m) => `<li><b>${m.cards}</b><span>Bet ${m.step}: <span class="x">${m.you}</span> · should ${m.ev > 0 ? 'ride' : 'pull back'} (ride EV ${m.ev > 0 ? '+' : '−'}${Math.abs(m.ev).toFixed(3)})</span></li>`).join('')}</ul>`
+      : '<p class="subtle">None yet. Misses show up here so you can spot patterns.</p>');
+  }
+  function renderRef() {
+    let now = null;
+    if (S.pending) now = S.pending.rule.row;
+    else if ((S.phase === 'd1' || S.phase === 'd2') && (R.coach === 'tip' || S.hint === S.decision)) now = S.spot.rule.row;
+    else if (S.log.length) now = S.log[0].rule.row;
+    const rows = (list) => list.map(([ids, txt, play]) => `<tr class="${now && ids.includes(now) ? 'now' : ''}"><td>${txt}</td><td class="${play}">${PLAY[play]}</td></tr>`).join('');
+    $('#ref3').innerHTML = `<tbody>${rows(REF3)}</tbody>`;
+    $('#ref4').innerHTML = `<tbody>${rows(REF4)}</tbody>`;
+    const kind = S.result ? S.result.kind : null;
+    $('#refPay').innerHTML = `<tbody>${LIR.PAY.map(([k, name, m]) => `<tr class="${kind === k ? 'now' : ''}"><td>${name}</td><td><span class="num">${m.toLocaleString('en-US')} to 1</span></td></tr>`).join('')}</tbody>`;
+  }
+  function render() { renderMeters(); renderTable(); renderControls(); renderCoach(); renderRef(); }
+
+  // ---------- events ----------
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.ride) decide(true);
+    else if (t.dataset.pull) decide(false);
+    else if (t.dataset.hint) { S.hint = S.decision; render(); }
+    else if (t.dataset.undo) takeBack();
+    else if (t.dataset.force) commit(S.pending);
+    else if (t.dataset.deal) deal();
+    else if (t.dataset.unit) { unit = +t.dataset.unit; save(); render(); }
+    else if (t.dataset.rebuy) { bankroll = 1000; unit = 25; save(); render(); }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.target.closest && e.target.closest('select, input, textarea')) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    let handled = true;
+    if (S.phase === 'd1' || S.phase === 'd2') {
+      if (S.pending) {
+        if (k === 'escape' || k === 'backspace') takeBack();
+        else if (k === 'enter') commit(S.pending);
+        else handled = false;
+      } else if (k === 'r' || k === 'l') decide(true);
+      else if (k === 'p' || k === 'b') decide(false);
+      else if (k === '?' || k === '/' || k === 'h') { S.hint = S.decision; render(); }
+      else handled = false;
+    } else if (S.phase === 'bet' || S.phase === 'done') {
+      if (k === ' ' || (k === 'enter' && !(e.target.closest && e.target.closest('button')))) deal();
+      else handled = false;
+    } else handled = false;
+    if (handled) e.preventDefault();
+  });
+
+  const bind = (id, key) => {
+    const el = $(id); el.value = String(R[key]);
+    el.addEventListener('change', () => { R[key] = el.value; save(); render(); });
+  };
+  bind('#optCoach', 'coach'); bind('#optDrill', 'drill'); bind('#optSpeed', 'speed');
+  $('#toggleSettings').addEventListener('click', () => {
+    const p = $('#settings'); p.hidden = !p.hidden; $('#toggleSettings').setAttribute('aria-expanded', String(!p.hidden));
+  });
+  $('#resetStats').addEventListener('click', () => { stats = blankStats(); save(); render(); toast('Stats cleared.'); });
+  $('#resetBank').addEventListener('click', () => { if (S.phase !== 'bet' && S.phase !== 'done') { toast('Finish this hand first.'); return; } bankroll = 1000; unit = 25; save(); render(); toast('Bankroll reset to $1,000.'); });
+
+  // Open on a real hand so the table shows what it does.
+  if (unit * 3 > bankroll) { const fit = UNITS.map((u) => u[0]).filter((v) => v * 3 <= bankroll); unit = fit.length ? fit[fit.length - 1] : 5; }
+  if (unit * 3 <= bankroll) deal(); else render();
+})();
+</script>
+
+<a id="pwa-lobby" href="../" aria-label="Back to all games">&#8592; Games</a>
+<style>
+#pwa-lobby{display:none;position:fixed;z-index:9999;left:max(10px,env(safe-area-inset-left,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:6px 12px;border-radius:999px;background:rgba(10,6,12,.82);color:#f4ead6;border:1px solid rgba(244,234,214,.25);font:600 13px/1.2 'Instrument Sans',system-ui,sans-serif;text-decoration:none;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+@media (display-mode: standalone){#pwa-lobby{display:block}}
+</style>
+<script>
+if (navigator.standalone) document.getElementById('pwa-lobby').style.display='block';
+if ('serviceWorker' in navigator) addEventListener('load', function(){ navigator.serviceWorker.register('../sw.js', {scope:'../'}).catch(function(){}); });
+</script>

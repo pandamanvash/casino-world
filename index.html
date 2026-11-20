@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Casino</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Casino">
+<meta name="theme-color" content="#120a16">
+<style>
+:root { --bg:#120a16; --ink:#f4ead6; --muted:#b9ab95; --line:rgba(244,234,214,.14); --gold:#d9b25f; }
+* { box-sizing:border-box; }
+html,body { margin:0; background:var(--bg); color:var(--ink); }
+body { font-family:'Instrument Sans',system-ui,sans-serif; min-height:100vh;
+  background: radial-gradient(1200px 600px at 50% -10%, #2a1631 0%, var(--bg) 60%);
+  padding: max(24px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+main { max-width: 980px; margin: 0 auto; }
+h1 { font-family:'Gloock',Georgia,serif; font-weight:400; font-size: clamp(34px, 6vw, 56px); margin: 8px 0 4px; letter-spacing:.01em; }
+.sub { color:var(--muted); margin:0 0 28px; font-size:16px; }
+.grid { display:grid; gap:16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+a.card { display:block; text-decoration:none; color:var(--ink); border:1px solid var(--line); border-radius:18px; padding:20px 20px 18px; min-height:150px;
+  background: linear-gradient(160deg, var(--felt) 0%, rgba(0,0,0,.35) 140%); box-shadow: 0 10px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.06);
+  transition: transform .15s ease; -webkit-tap-highlight-color: transparent; }
+a.card:active { transform: scale(.98); }
+a.card.hero { grid-column: 1 / -1; min-height: 190px; border-color: rgba(217,178,95,.45); }
+.k { font: 600 12px/1 'IBM Plex Mono', ui-monospace, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--gold); }
+.t { font-family:'Gloock',Georgia,serif; font-size: 28px; margin: 10px 0 6px; }
+.hero .t { font-size: 38px; }
+.d { color: rgba(244,234,214,.82); font-size: 15px; line-height:1.45; margin:0; }
+footer { margin-top: 28px; color: var(--muted); font-size: 13px; }
+#status::before { content:""; display:inline-block; width:8px; height:8px; border-radius:50%; background:#777; margin-right:8px; vertical-align:middle; }
+#status.ok::before { background:#5fbf7a; }
+</style>
+</head>
+<body>
+<main>
+  <div class="k">Casino trainer</div>
+  <h1>Pick a table</h1>
+  <p class="sub">Everything here runs on this device, with or without internet.</p>
+  <div class="grid">
+    <a class="card hero" href="casino-world/" style="--felt:#4a1f3d">
+      <div class="k">Bankroll game</div>
+      <div class="t">Casino World</div>
+      <p class="d">Pick a run, walk the floor and play every game: blackjack, baccarat, Three Card, High Card Flush, Pai Gow, Let It Ride, Ultimate Texas, craps, roulette, slots, Hold'em tables and pachinko. Your bankroll carries between games.</p>
+    </a>
+    <a class="card" href="craps/" style="--felt:#173a7a"><div class="k">Trainer</div><div class="t">Craps</div><p class="d">Bet grading, payout quiz, hops and Lucky Roller.</p></a>
+    <a class="card" href="roulette/" style="--felt:#1d3f72"><div class="k">Trainer</div><div class="t">Roulette</div><p class="d">Bet coverage, payouts and edge by wheel.</p></a>
+    <a class="card" href="texas-holdem/" style="--felt:#7a4322"><div class="k">Trainer</div><div class="t">Texas Hold'em</div><p class="d">Cash games and tournaments with an equity coach.</p></a>
+    <a class="card" href="let-it-ride/" style="--felt:#3c4652"><div class="k">Trainer</div><div class="t">Let It Ride</div><p class="d">Pull-back decisions graded by exact EV.</p></a>
+  </div>
+  <footer><span id="status">Checking offline mode…</span></footer>
+</main>
+<script>
+var st = document.getElementById('status');
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(function (reg) { return navigator.serviceWorker.ready; })
+    .then(function () { st.textContent = 'Saved for offline play'; st.className = 'ok'; })
+    .catch(function () { st.textContent = 'Offline mode unavailable in this browser'; });
+} else { st.textContent = 'Offline mode unavailable in this browser'; }
+</script>
+</body>
+</html>

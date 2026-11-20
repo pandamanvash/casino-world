@@ -1,0 +1,1620 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Casino">
+<meta name="theme-color" content="#120a16">
+<style>html{min-height:100%;height:100%}</style>
+<title>Craps Trainer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: a cobalt-blue craps layout drawn in SVG (back wall on the left, shooter's lane on the right, proposition box beside the main layout), with 3D dice thrown across it. Coach rail on the right, strategy reference below. Sibling to the other casino trainers. */
+:root {
+  --felt: #1d3f7c;
+  --felt-deep: #0a1631;
+  --rail: #0e1117;
+  --panel: #171c25;
+  --panel-2: #202734;
+  --line: #313a4b;
+  --brass: #d9ae5c;
+  --brass-dim: #9d7d43;
+  --ivory: #f5efe1;
+  --text: #e6e8ee;
+  --muted: #9ba6b9;
+  --come: #ef7a6c;
+  --good: #63d196;
+  --bad: #f07563;
+  --warn: #f2bd57;
+  --even: #8fb7f0;
+  --die: #c81f2e;
+  --f-display: "Gloock", "Georgia", "Times New Roman", serif;
+  --f-body: "Instrument Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { background: var(--rail); }
+body {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--f-body);
+  font-size: 15px;
+  line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 16px 40px;
+}
+button, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:focus-visible, select:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+.wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 16px; }
+
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.brand { display: flex; align-items: baseline; gap: 10px; margin-right: auto; }
+.brand h1 { font-family: var(--f-display); font-weight: 400; font-size: 1.6rem; margin: 0; letter-spacing: .01em; color: var(--ivory); text-wrap: balance; }
+.brand span { color: var(--muted); font-size: .85rem; }
+.meters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.meter { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; display: grid; line-height: 1.2; min-width: 0; }
+.meter b { font-family: var(--f-mono); font-weight: 600; font-size: 1rem; font-variant-numeric: tabular-nums; color: var(--ivory); }
+.meter small { font-size: .68rem; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); }
+.btn-ghost { background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; color: var(--text); }
+.btn-ghost:hover { border-color: var(--brass-dim); }
+
+.settings { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px 16px; }
+.settings label { display: grid; gap: 4px; font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.settings select { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 7px 8px; text-transform: none; letter-spacing: 0; font-size: .92rem; }
+.settings .row-actions { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
+@media (max-width: 1020px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.table {
+  position: relative;
+  border-radius: 22px;
+  background: radial-gradient(ellipse 90% 80% at 45% 35%, #2b58a3 0%, var(--felt) 48%, var(--felt-deep) 100%);
+  box-shadow: inset 0 0 0 10px #15110d, inset 0 0 0 12px #5a3a26, inset 0 0 60px rgba(0,0,0,.45);
+  padding: 18px clamp(12px, 2vw, 22px) 18px;
+  display: grid; gap: 12px; justify-items: center; min-width: 0;
+}
+.board { position: relative; width: 100%; user-select: none; -webkit-user-select: none; }
+.board > svg { display: block; width: 100%; height: auto; overflow: visible; }
+.lay-line { fill: none; stroke: rgba(245,239,225,.72); stroke-width: 2; }
+.lay-txt { fill: var(--ivory); font-family: var(--f-display); }
+.lay-txt.red { fill: var(--come); }
+.lay-txt.brass { fill: var(--brass); }
+.lay-sm { fill: rgba(245,239,225,.7); font-family: var(--f-body); font-weight: 600; letter-spacing: .14em; }
+.spotg { cursor: pointer; outline: none; }
+.spotg .hit { fill: transparent; transition: fill .15s ease; }
+.spotg:hover .hit, .spotg:focus-visible .hit { fill: rgba(245,239,225,.08); }
+.spotg:focus-visible .hit { stroke: var(--brass); stroke-width: 3; }
+.spotg.lit .hit { fill: rgba(217,174,92,.2); }
+.spotg.won .hit { fill: rgba(99,209,150,.22); }
+.takedown .spotg { cursor: not-allowed; }
+.takedown .spotg.has { cursor: pointer; }
+.takedown .spotg.has .hit { fill: rgba(240,117,99,.14); }
+.wall { fill: url(#pyr); }
+.sec-h { fill: var(--brass); font-family: var(--f-body); font-weight: 700; letter-spacing: .18em; }
+.trk circle { fill: rgba(0,0,0,.3); stroke: rgba(245,239,225,.45); stroke-width: 1.5; transition: fill .3s ease; }
+.trk text { fill: rgba(245,239,225,.75); font-family: var(--f-mono); font-weight: 600; font-size: 11px; text-anchor: middle; dominant-baseline: central; }
+.trk.lit circle { fill: var(--brass); stroke: var(--brass); }
+.trk.lit text { fill: #1e1608; }
+.spotg.closed { opacity: .5; }
+.chip-g { transition: transform .45s cubic-bezier(.3,.7,.3,1), opacity .4s ease; }
+.chip-g.new { animation: chipIn .25s ease-out both; }
+.chip-g.sweep { opacity: 0; transform: var(--to) translate(0px, -26px) !important; transition: transform .5s ease-in, opacity .5s ease-in; }
+.chip-g.tap { cursor: pointer; }
+@keyframes chipIn { from { opacity: 0; } to { opacity: 1; } }
+.chip-amt { font-family: var(--f-mono); font-weight: 600; font-size: 11px; text-anchor: middle; dominant-baseline: central; }
+.payfloat { font-family: var(--f-mono); font-weight: 600; font-size: 17px; fill: var(--good); text-anchor: middle; paint-order: stroke; stroke: #0a1631; stroke-width: 4px; animation: floatUp 1.6s ease-out forwards; }
+.payfloat.lose { fill: var(--bad); }
+@keyframes floatUp { 0% { opacity: 0; transform: translateY(6px); } 15% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px); } }
+.puck { transition: transform .6s cubic-bezier(.3,.8,.3,1); }
+
+.dicefx { position: absolute; inset: 0; pointer-events: none; }
+.die { position: absolute; left: 0; top: 0; width: var(--ds); height: var(--ds); margin: calc(var(--ds) / -2) 0 0 calc(var(--ds) / -2); will-change: transform; }
+.die .shadow { position: absolute; inset: 6%; border-radius: 22%; background: rgba(0,0,0,.55); filter: blur(3px); will-change: transform, opacity; }
+.cube { position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform; }
+.face { position: absolute; inset: 0; border-radius: 16%; background: radial-gradient(circle at 30% 25%, #ec4352 0%, var(--die) 55%, #8e121d 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), inset 0 0 calc(var(--ds) * .18) rgba(0,0,0,.35); display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 13%; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.face i { width: 62%; aspect-ratio: 1; border-radius: 50%; place-self: center; background: radial-gradient(circle at 40% 35%, #fff 0 45%, #d8d2c6 100%); box-shadow: inset 0 1px 1px rgba(0,0,0,.35); visibility: hidden; }
+.face i.on { visibility: visible; }
+.f1 { transform: translateZ(calc(var(--ds) / 2)); }
+.f6 { transform: rotateY(180deg) translateZ(calc(var(--ds) / 2)); }
+.f3 { transform: rotateY(90deg) translateZ(calc(var(--ds) / 2)); }
+.f4 { transform: rotateY(-90deg) translateZ(calc(var(--ds) / 2)); }
+.f2 { transform: rotateX(90deg) translateZ(calc(var(--ds) / 2)); }
+.f5 { transform: rotateX(-90deg) translateZ(calc(var(--ds) / 2)); }
+.callout { position: absolute; left: 38%; top: 34%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; display: grid; gap: 6px; background: rgba(8,16,36,.78); border: 1px solid rgba(217,174,92,.45); border-radius: 16px; padding: 10px 26px 12px; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+.callout b { font-family: var(--f-display); font-weight: 400; font-size: clamp(30px, 6.5vw, 64px); line-height: 1; color: var(--ivory); text-shadow: 0 0 22px rgba(217,174,92,.65), 0 3px 0 rgba(0,0,0,.45); letter-spacing: .02em; }
+.callout.win b { color: #d6ffe7; text-shadow: 0 0 22px rgba(99,209,150,.75), 0 3px 0 rgba(0,0,0,.45); }
+.callout.lose b { color: #ffe0da; text-shadow: 0 0 22px rgba(240,117,99,.8), 0 3px 0 rgba(0,0,0,.45); }
+.callout small { font-family: var(--f-mono); font-size: clamp(11px, 1.8vw, 14px); color: var(--ivory); background: rgba(10,22,49,.75); border-radius: 999px; padding: 2px 10px; justify-self: center; }
+.callout.show { animation: callIn .3s cubic-bezier(.2,.9,.3,1.3) both; }
+.callout.hide { animation: callOut .35s ease-in both; }
+@keyframes callIn { from { opacity: 0; transform: translate(-50%, -50%) scale(.7); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+@keyframes callOut { from { opacity: 1; } to { opacity: 0; transform: translate(-50%, -60%); } }
+
+.message { min-height: 2.2em; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 600; color: var(--ivory); background: rgba(0,0,0,.28); border: 1px solid rgba(217,174,92,.25); border-radius: 999px; padding: 6px 16px; max-width: 100%; font-size: .95rem; text-wrap: balance; }
+.message.win { color: var(--good); border-color: rgba(99,209,150,.4); }
+.message.lose { color: var(--bad); border-color: rgba(240,117,99,.4); }
+.history { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; align-items: center; min-height: 28px; font-size: .7rem; color: rgba(245,239,225,.6); text-transform: uppercase; letter-spacing: .12em; }
+.history .r { font-family: var(--f-mono); font-weight: 600; font-size: .8rem; letter-spacing: 0; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: rgba(0,0,0,.35); color: var(--ivory); border: 1px solid rgba(245,239,225,.15); }
+.history .r.seven { background: #7a1f24; border-color: #b8373f; }
+.history .r.pt { border-color: var(--brass); color: var(--brass); }
+.history .r.made { background: #1f5a3c; border-color: var(--good); }
+
+.controls { width: 100%; display: grid; gap: 10px; justify-items: center; }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.act { min-width: 112px; padding: 11px 16px; border-radius: 10px; border: 1px solid rgba(245,239,225,.18); background: rgba(14,16,20,.78); color: var(--ivory); font-weight: 600; display: inline-flex; gap: 8px; align-items: center; justify-content: center; }
+.act kbd { font-family: var(--f-mono); font-size: .7rem; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+.act:hover:not(:disabled) { border-color: var(--brass); }
+.act:disabled { opacity: .32; cursor: not-allowed; }
+.act.primary { background: var(--brass); color: #1e1608; border-color: var(--brass); min-width: 150px; }
+.act.primary kbd { color: #3d2f12; border-color: rgba(30,22,8,.35); }
+.act[aria-pressed="true"] { border-color: var(--bad); color: #ffd9d2; background: rgba(106,42,34,.6); }
+.betrow { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
+.chip {
+  width: 50px; height: 50px; border-radius: 50%; border: 0; font-family: var(--f-mono); font-weight: 600; font-size: .85rem; color: #fff;
+  background: radial-gradient(circle, var(--cc) 0 52%, transparent 53%), repeating-conic-gradient(var(--cc) 0 30deg, #f5efe1 30deg 45deg);
+  box-shadow: 0 3px 0 rgba(0,0,0,.35);
+}
+.chip.light { color: #1b1d22; }
+.chip[aria-pressed="true"] { outline: 3px solid var(--brass); outline-offset: 2px; }
+.hintline { font-size: .8rem; color: rgba(245,239,225,.62); text-align: center; margin: 0; max-width: 70ch; }
+
+.coach { display: grid; gap: 12px; min-width: 0; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 10px; min-width: 0; }
+.panel h2 { font-size: .72rem; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); margin: 0; font-weight: 600; }
+.sit { font-family: var(--f-display); font-size: 1.3rem; line-height: 1.2; color: var(--ivory); text-wrap: balance; }
+.sit em { font-style: normal; color: var(--brass); }
+.step { font-size: .66rem; text-transform: uppercase; letter-spacing: .12em; font-weight: 700; color: var(--brass); }
+.reason { color: var(--text); font-size: .92rem; margin: 0; }
+.subtle { color: var(--muted); font-size: .85rem; margin: 0; }
+.evline { display: flex; flex-wrap: wrap; gap: 6px 14px; font-family: var(--f-mono); font-size: .82rem; font-variant-numeric: tabular-nums; }
+.evline span { color: var(--muted); font-family: var(--f-body); }
+.pos { color: var(--good); } .neg { color: var(--bad); } .zero { color: var(--even); }
+.badge { display: inline-block; font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; border-radius: 4px; padding: 2px 7px; vertical-align: middle; }
+.badge.smart { background: #1f5a3c; color: #c9f5dc; }
+.badge.fair { background: #5c4a1c; color: #ffe8b3; }
+.badge.costly { background: #6a2a22; color: #ffd9d2; }
+.fb { border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; border: 1px solid var(--line); background: var(--panel-2); }
+.fb.ok { border-color: rgba(99,209,150,.45); }
+.fb.no { border-color: rgba(240,117,99,.55); }
+.fb.mid { border-color: rgba(242,189,87,.5); }
+.fb strong { font-size: .95rem; }
+.fb.ok strong { color: var(--good); }
+.fb.no strong { color: var(--bad); }
+.fb.mid strong { color: var(--warn); }
+.fb.stop { border-color: var(--warn); background: rgba(242,189,87,.08); }
+.fb.stop strong { color: var(--warn); }
+.fb.tip { border-color: rgba(217,174,92,.45); }
+.fb.tip strong { color: var(--brass); }
+.fb-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.mini { border-radius: 8px; padding: 6px 12px; border: 1px solid var(--line); background: var(--panel); font-weight: 600; font-size: .85rem; }
+.mini:hover:not(:disabled) { border-color: var(--brass-dim); }
+.mini.go { background: var(--brass); border-color: var(--brass); color: #1e1608; }
+.mini:disabled { opacity: .4; cursor: not-allowed; }
+.rlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: .86rem; }
+.rlist li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.rlist li:last-child { border-bottom: 0; }
+.rlist .amt { font-family: var(--f-mono); font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
+.rlist .math { grid-column: 1 / -1; color: var(--muted); font-size: .78rem; }
+.dicepair { display: inline-flex; gap: 4px; vertical-align: middle; margin-right: 6px; }
+.dicepair svg { width: 22px; height: 22px; }
+.nexts { display: grid; gap: 8px; }
+.nx { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; font-size: .88rem; }
+.nx p { margin: 0; }
+.nx small { display: block; color: var(--muted); font-size: .78rem; }
+.quizopts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.quizopts .mini { font-family: var(--f-mono); font-size: .95rem; padding: 8px; }
+.quizopts .mini.right { border-color: var(--good); color: var(--good); }
+.quizopts .mini.wrong { border-color: var(--bad); color: var(--bad); }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.stat b { display: block; font-family: var(--f-mono); font-size: 1.1rem; font-variant-numeric: tabular-nums; color: var(--ivory); font-weight: 600; }
+.stat small { font-size: .66rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.cats { display: grid; gap: 6px; }
+.catrow { display: grid; grid-template-columns: 110px minmax(0, 1fr) 90px; gap: 8px; align-items: center; font-size: .8rem; }
+.catrow .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.catrow .bar i { display: block; height: 100%; background: var(--good); }
+.catrow .bar i.fair { background: var(--warn); }
+.catrow .bar i.costly { background: var(--bad); }
+.catrow span:last-child { font-family: var(--f-mono); text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mistakes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: .84rem; }
+.mistakes li { display: grid; gap: 1px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.mistakes li:last-child { border-bottom: 0; padding-bottom: 0; }
+.mistakes b { color: var(--ivory); font-weight: 600; }
+.mistakes span { color: var(--muted); }
+
+.ref { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; gap: 14px; min-width: 0; }
+.ref-head h2 { font-family: var(--f-display); font-weight: 400; font-size: 1.3rem; margin: 0; color: var(--ivory); }
+.ref-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.ref-grid h3 { font-size: .72rem; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); margin: 0 0 6px; font-weight: 600; }
+table.st { width: 100%; border-collapse: separate; border-spacing: 0 3px; font-size: .88rem; }
+.st td { background: var(--panel-2); padding: 7px 10px; vertical-align: top; }
+.st td:first-child { border-radius: 6px 0 0 6px; color: var(--ivory); }
+.st td:last-child { border-radius: 0 6px 6px 0; text-align: right; white-space: nowrap; }
+.st td.num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.st td.muted { color: var(--muted); }
+.st tr.now td { background: rgba(217,174,92,.16); box-shadow: inset 0 1px 0 var(--brass), inset 0 -1px 0 var(--brass); }
+.st tr.now td:first-child { box-shadow: inset 1px 1px 0 var(--brass), inset 0 -1px 0 var(--brass); }
+.st tr.now td:last-child { box-shadow: inset -1px 1px 0 var(--brass), inset 0 -1px 0 var(--brass); }
+ol.plan { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; font-size: .9rem; }
+ol.plan b { color: var(--ivory); }
+.rules-note { color: var(--muted); font-size: .84rem; margin: 0; max-width: 90ch; }
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ivory); color: var(--rail); font-weight: 600; padding: 8px 16px; border-radius: 999px; box-shadow: 0 6px 20px rgba(0,0,0,.4); z-index: 20; max-width: calc(100% - 32px); text-align: center; }
+@media (max-width: 520px) {
+  .act { min-width: 0; flex: 1 1 28%; padding: 11px 8px; }
+  .act.primary { flex-basis: 100%; }
+  .act kbd { display: none; }
+  .brand h1 { font-size: 1.3rem; }
+  .brand span { display: none; }
+  .chip { width: 46px; height: 46px; }
+  .table { padding: 12px 8px; border-radius: 16px; }
+  .ref-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .chip-g, .puck { transition: none; } .callout.show, .callout.hide, .payfloat { animation-duration: .01s; } }
+</style>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><h1>Craps Trainer</h1><span>Learn the table, the calls and the smart bets.</span></div>
+    <div class="meters" id="meters"></div>
+    <button class="btn-ghost" id="toggleSettings" aria-expanded="false" aria-controls="settings">Trainer settings</button>
+  </header>
+
+  <section class="settings" id="settings" hidden aria-label="Trainer settings">
+    <label for="optCoach">Coach style
+      <select id="optCoach"><option value="stop">Stop me before a costly bet</option><option value="grade">Grade every bet, never stop me</option></select>
+    </label>
+    <label for="optOdds">Odds allowed
+      <select id="optOdds"><option value="2x">2x odds</option><option value="345">3-4-5x odds</option><option value="5x">5x odds</option><option value="10x">10x odds</option></select>
+    </label>
+    <label for="optField">Field pays on 12
+      <select id="optField"><option value="3">Triple (2.78% edge)</option><option value="2">Double (5.56% edge)</option></select>
+    </label>
+    <label for="optSpeed">Pace
+      <select id="optSpeed"><option value="casino">Casino timing</option><option value="fast">Fast rolls</option></select>
+    </label>
+    <label for="optQuiz">Payout quiz
+      <select id="optQuiz"><option value="on">Quiz me on payouts</option><option value="off">Off</option></select>
+    </label>
+    <div class="row-actions">
+      <button class="btn-ghost" id="resetStats">Reset stats</button>
+      <button class="btn-ghost" id="resetBank">Reset bankroll</button>
+    </div>
+  </section>
+
+  <div class="layout">
+    <section class="table" aria-label="Craps table">
+      <div class="board" id="board">
+        <svg id="lay" viewBox="0 0 1050 720" role="group" aria-label="Craps layout. Tap a spot to bet the selected chip."></svg>
+        <div class="dicefx" id="dicefx" aria-hidden="true"></div>
+        <div class="callout" id="callout" hidden aria-hidden="true"><b></b><small></small></div>
+      </div>
+      <div class="message" id="message" role="status" aria-live="polite"></div>
+      <div class="history" id="history" aria-label="Recent rolls"></div>
+      <div class="controls" id="controls"></div>
+    </section>
+
+    <aside class="coach" aria-label="Coach">
+      <div class="panel" id="coachNow" aria-live="polite"></div>
+      <div class="panel" id="coachNext"></div>
+      <div class="panel" id="coachStats"></div>
+      <div class="panel" id="coachMistakes"></div>
+    </aside>
+  </div>
+
+  <section class="ref" aria-label="Strategy reference">
+    <div class="ref-head"><h2>Strategy at this table</h2></div>
+    <div class="ref-grid">
+      <div><h3>Every bet, best to worst</h3><table class="st" id="refBets"></table></div>
+      <div><h3>A smart way to play</h3><ol class="plan" id="refPlan"></ol>
+        <h3 style="margin-top:16px">Sizing bets so they pay in full</h3><table class="st" id="refUnits"></table></div>
+      <div><h3>Dice math · 36 ways to roll</h3><table class="st" id="refDice"></table></div>
+    </div>
+    <p class="rules-note">How this table runs: the shooter comes out with the puck OFF. A come-out 7 or 11 wins the pass line, 2, 3 or 12 loses (the 12 pushes don't pass). Any other number becomes the point, and the pass line wins if it repeats before a 7. Come and don't come work the same way mid-hand, moving to their own number. Place bets, hardways and come-bet odds are off on the come-out roll; don't come odds always work. A winning field bet stays up; one-roll bets and hop bets come down after each roll, win or lose. A hop bet wins only on its exact pair of dice. Lucky Roller bets go up after a 7 (or for a new shooter), before any number rolls, and win if every number in the set rolls before the next 7: 34 to 1 for low or high, 175 to 1 for all. The tracker under them shows what has rolled. Dealers pay whole dollars and round down, so the coach checks your bet sizes too. The house edge shown is per bet decided.</p>
+  </section>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+// ---------- pure game logic (no DOM) ----------
+const Craps = (() => {
+  const NUMS = [4, 5, 6, 8, 9, 10];
+  const WAYS = { 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6, 8: 5, 9: 4, 10: 3, 11: 2, 12: 1 };
+  const TAKE = { 4: [2, 1], 5: [3, 2], 6: [6, 5], 8: [6, 5], 9: [3, 2], 10: [2, 1] };
+  const LAY = { 4: [1, 2], 5: [2, 3], 6: [5, 6], 8: [5, 6], 9: [2, 3], 10: [1, 2] };
+  const PLACE = { 4: [9, 5], 5: [7, 5], 6: [7, 6], 8: [7, 6], 9: [7, 5], 10: [9, 5] };
+  const PROPS = { any7: [4, 1], anycraps: [7, 1], two: [30, 1], three: [15, 1], yo: [15, 1], twelve: [30, 1] };
+  const PROP_HITS = { any7: [7], anycraps: [2, 3, 12], two: [2], three: [3], yo: [11], twelve: [12] };
+  // Hop bets: one roll on an exact pair of dice. Aces, ace-deuce, yo and twelve already have their own spots.
+  const HOPS = [[1, 3], [1, 4], [2, 3], [1, 5], [2, 4], [1, 6], [2, 5], [3, 4], [2, 6], [3, 5], [3, 6], [4, 5], [4, 6], [2, 2], [3, 3], [4, 4], [5, 5]];
+  const hopKey = (h) => 'hop' + h[0] + h[1];
+  // Lucky Roller: every number in the set rolls before a 7.
+  const LUCKY = { lrlow: { nums: [2, 3, 4, 5, 6], pays: 34, edge: 7.76 }, lrhigh: { nums: [8, 9, 10, 11, 12], pays: 34, edge: 7.76 }, lrall: { nums: [2, 3, 4, 5, 6, 8, 9, 10, 11, 12], pays: 175, edge: 7.46 } };
+  const WORD = { 2: 'Two', 3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six', 7: 'Seven', 8: 'Eight', 9: 'Nine', 10: 'Ten', 11: 'Eleven', 12: 'Twelve' };
+  const ODDS_LIMITS = {
+    '2x': () => 2,
+    '345': (n) => (n === 4 || n === 10 ? 3 : n === 5 || n === 9 ? 4 : 5),
+    '5x': () => 5,
+    '10x': () => 10
+  };
+  // Dealers pay whole dollars and round down.
+  const pay = (amt, r) => Math.floor((amt * r[0]) / r[1] + 1e-9);
+  const pWin = (n) => WAYS[n] / (WAYS[n] + 6); // number before a seven
+
+  // ---------- names ----------
+  function name(key) {
+    if (key.startsWith('odds:')) {
+      const b = key.slice(5);
+      if (b === 'pass') return 'Pass line odds';
+      if (b === 'dp') return "Don't pass odds";
+      if (b.startsWith('come')) return 'Odds on come ' + b.slice(4);
+      return "Odds on don't come " + b.slice(2);
+    }
+    if (key.startsWith('hop')) return `Hop ${key[3]}-${key[4]}`;
+    if (key === 'lrlow') return 'Lucky Roller low';
+    if (key === 'lrhigh') return 'Lucky Roller high';
+    if (key === 'lrall') return 'Lucky Roller all';
+    const n = num(key);
+    if (key.startsWith('place')) return 'Place ' + n;
+    if (key.startsWith('hard')) return 'Hard ' + n;
+    if (key.startsWith('big')) return 'Big ' + n;
+    if (/^come\d/.test(key)) return 'Come bet on ' + n;
+    if (/^dc\d/.test(key)) return "Don't come on " + n;
+    return {
+      pass: 'Pass line', dp: "Don't pass", come: 'Come', dc: "Don't come", field: 'Field',
+      any7: 'Any seven', anycraps: 'Any craps', two: 'Aces (2)', three: 'Ace-deuce (3)', yo: 'Yo (11)', twelve: 'Twelve'
+    }[key];
+  }
+  const num = (key) => +(key.match(/\d+$/) || [0])[0];
+
+  // Payout as text and the house edge at the standard amount, as a percent.
+  function info(key, opts) {
+    if (key.startsWith('odds:')) {
+      return { pays: 'True odds', edge: 0, group: 'odds' };
+    }
+    if (key.startsWith('hop')) return key[3] === key[4] ? { pays: '30 to 1', edge: 13.89, group: 'prop' } : { pays: '15 to 1', edge: 11.11, group: 'prop' };
+    if (LUCKY[key]) return { pays: LUCKY[key].pays + ' to 1', edge: LUCKY[key].edge, group: 'side' };
+    const n = num(key);
+    if (key === 'pass' || key === 'come' || /^come\d/.test(key)) return { pays: '1 to 1', edge: 1.41, group: 'line' };
+    if (key === 'dp' || key === 'dc' || /^dc\d/.test(key)) return { pays: '1 to 1', edge: 1.36, group: 'line' };
+    if (key.startsWith('place')) return { pays: PLACE[n].join(' to '), edge: { 4: 6.67, 5: 4.0, 6: 1.52 }[Math.min(n, 14 - n)], group: 'place' };
+    if (key === 'field') return { pays: opts.field12 === 3 ? '1 to 1, 2 pays 2x, 12 pays 3x' : '1 to 1, 2 and 12 pay 2x', edge: opts.field12 === 3 ? 2.78 : 5.56, group: 'field' };
+    if (key.startsWith('big')) return { pays: '1 to 1', edge: 9.09, group: 'field' };
+    if (key.startsWith('hard')) return { pays: n === 6 || n === 8 ? '9 to 1' : '7 to 1', edge: n === 6 || n === 8 ? 9.09 : 11.11, group: 'prop' };
+    return { pays: PROPS[key].join(' to '), edge: { any7: 16.67, anycraps: 11.11, two: 13.89, twelve: 13.89, three: 11.11, yo: 11.11 }[key], group: 'prop' };
+  }
+
+  // Exact house edge for a given amount, counting the dealer's round-down. Percent of the bet, per decision.
+  function effEdge(key, amt, base, opts) {
+    if (amt <= 0) return 0;
+    if (key.startsWith('odds:')) {
+      const b = key.slice(5), n = base;
+      const lay = b === 'dp' || b.startsWith('dc');
+      const p = pWin(n);
+      const ev = lay ? (1 - p) * pay(amt, LAY[n]) - p * amt : p * pay(amt, TAKE[n]) - (1 - p) * amt;
+      return Math.max(0, (-ev / amt) * 100);
+    }
+    if (key.startsWith('place')) {
+      const n = num(key), p = pWin(n);
+      return (-(p * pay(amt, PLACE[n]) - (1 - p) * amt) / amt) * 100;
+    }
+    return info(key, opts).edge;
+  }
+
+  function maxOdds(key, st, opts) {
+    const b = key.slice(5);
+    const bet = st.bets[b];
+    if (!bet) return 0;
+    const n = b === 'pass' || b === 'dp' ? st.point : num(b);
+    if (!n) return 0;
+    const m = ODDS_LIMITS[opts.odds](n) * bet.amt;
+    const lay = b === 'dp' || b.startsWith('dc');
+    // A lay may win as much as the largest take on that number.
+    return lay ? Math.floor((m * LAY[n][1]) / LAY[n][0]) : m;
+  }
+  function oddsBase(key, st) { const b = key.slice(5); return b === 'pass' || b === 'dp' ? st.point : num(b); }
+
+  // Can this chip go here right now? Returns '' when it can, or the reason it can't.
+  function canPlace(key, st, opts) {
+    const on = st.point != null;
+    if ((key === 'pass' || key === 'dp') && on) return key === 'pass'
+      ? 'The point is set, so new pass line bets are closed. Tap the pass line to add odds, or make a come bet.'
+      : "The point is set, so new don't pass bets are closed. Tap don't pass to lay odds, or make a don't come bet.";
+    if ((key === 'come' || key === 'dc') && !on) return key === 'come'
+      ? 'Come bets open once a point is set. On the come-out, the pass line is your come bet.'
+      : "Don't come opens once a point is set. On the come-out, use don't pass.";
+    if (LUCKY[key] && (st.hits || []).length) return 'Lucky Roller bets go up only right after a 7 or a new shooter, before any number has rolled. Wait for the next 7.';
+    if (key.startsWith('odds:')) {
+      const b = key.slice(5);
+      if (!st.bets[b]) return 'Odds need a flat bet underneath them first.';
+      if ((b === 'pass' || b === 'dp') && !on) return 'Odds go up once a point is set.';
+    }
+    return '';
+  }
+  function canRemove(key, st) {
+    const on = st.point != null;
+    if (key === 'pass' && on) return 'Once a point is set the pass line is a contract bet. It stays until a 7 or the point.';
+    if (LUCKY[key] && (st.hits || []).length) return 'Lucky Roller bets are working until a 7. They cannot come down mid-hand.';
+    if (/^come\d/.test(key)) return 'A come bet that has moved to a number is a contract bet. You can take its odds down, not the bet.';
+    return '';
+  }
+
+  // Grade a bet (or the new total on it) for the coach.
+  function grade(key, total, st, opts) {
+    const base = key.startsWith('odds:') ? oddsBase(key, st) : num(key);
+    const std = info(key, opts).edge;
+    const eff = effEdge(key, total, base, opts);
+    let fix = 0;
+    if (key.startsWith('place')) {
+      const unit = base === 6 || base === 8 ? 6 : 5;
+      if (total % unit) fix = Math.max(unit, Math.round(total / unit) * unit);
+    } else if (key.startsWith('odds:')) {
+      const b = key.slice(5), lay = b === 'dp' || b.startsWith('dc');
+      const r = lay ? LAY[base] : TAKE[base];
+      const unit = r[1];
+      if (total % unit) fix = Math.max(unit, Math.floor(total / unit) * unit);
+    }
+    const e = Math.max(std, eff);
+    const g = e <= 1.6 ? 'smart' : e <= 4.01 ? 'fair' : 'costly';
+    return { std, eff, edge: e, grade: g, fix, base };
+  }
+
+  function clone(bets) { const o = {}; for (const k in bets) o[k] = { ...bets[k] }; return o; }
+
+  // Settle one roll. Returns the new point and bets, the events for each bet touched, and the stickman's call.
+  // Each event: { key, part:'flat'|'odds', type:'win'|'lose'|'push'|'move'|'return', stake, win, rack, to? }
+  // rack is the money that goes back to the player's rack (winnings, plus the stake when the bet comes down).
+  function resolve(st, d1, d2, opts) {
+    const t = d1 + d2, hard = d1 === d2;
+    const bets = clone(st.bets);
+    const ev = [];
+    const on = st.point != null, point = st.point;
+    const E = (key, part, type, stake, win, down) => {
+      const rack = type === 'win' ? win + (down ? stake : 0) : type === 'return' ? stake : 0;
+      ev.push({ key, part, type, stake, win: win || 0, rack, down: !!down || type === 'lose' || type === 'return' });
+    };
+    // Line bets.
+    const lineFlat = (k, b, wins, loses, push) => {
+      if (wins) E(k, 'flat', 'win', b.amt, b.amt, false);
+      else if (loses) { E(k, 'flat', 'lose', b.amt); }
+      else if (push) E(k, 'flat', 'push', b.amt, 0, false);
+    };
+    if (bets.pass) {
+      const b = bets.pass;
+      if (!on) {
+        lineFlat('pass', b, t === 7 || t === 11, t === 2 || t === 3 || t === 12);
+        if (t === 2 || t === 3 || t === 12) delete bets.pass;
+      } else if (t === 7) {
+        E('pass', 'flat', 'lose', b.amt); if (b.odds) E('pass', 'odds', 'lose', b.odds); delete bets.pass;
+      } else if (t === point) {
+        E('pass', 'flat', 'win', b.amt, b.amt, false);
+        if (b.odds) { E('pass', 'odds', 'win', b.odds, pay(b.odds, TAKE[point]), true); b.odds = 0; }
+      }
+    }
+    if (bets.dp) {
+      const b = bets.dp;
+      if (!on) {
+        lineFlat('dp', b, t === 2 || t === 3, t === 7 || t === 11, t === 12);
+        if (t === 7 || t === 11) delete bets.dp;
+      } else if (t === 7) {
+        E('dp', 'flat', 'win', b.amt, b.amt, false);
+        if (b.odds) { E('dp', 'odds', 'win', b.odds, pay(b.odds, LAY[point]), true); b.odds = 0; }
+      } else if (t === point) {
+        E('dp', 'flat', 'lose', b.amt); if (b.odds) E('dp', 'odds', 'lose', b.odds); delete bets.dp;
+      }
+    }
+    // Come bets already on numbers. Their odds are off on the come-out.
+    for (const n of NUMS) {
+      const k = 'come' + n, b = bets[k];
+      if (!b) continue;
+      if (t === 7) {
+        E(k, 'flat', 'lose', b.amt);
+        if (b.odds) E(k, 'odds', on ? 'lose' : 'return', b.odds);
+        delete bets[k];
+      } else if (t === n) {
+        E(k, 'flat', 'win', b.amt, b.amt, true);
+        if (b.odds) { if (on) E(k, 'odds', 'win', b.odds, pay(b.odds, TAKE[n]), true); else E(k, 'odds', 'return', b.odds); }
+        delete bets[k];
+      }
+    }
+    for (const n of NUMS) {
+      const k = 'dc' + n, b = bets[k];
+      if (!b) continue;
+      if (t === 7) {
+        E(k, 'flat', 'win', b.amt, b.amt, true);
+        if (b.odds) E(k, 'odds', 'win', b.odds, pay(b.odds, LAY[n]), true);
+        delete bets[k];
+      } else if (t === n) {
+        E(k, 'flat', 'lose', b.amt); if (b.odds) E(k, 'odds', 'lose', b.odds);
+        delete bets[k];
+      }
+    }
+    // New come / don't come bets in the box.
+    if (bets.come) {
+      const b = bets.come;
+      if (t === 7 || t === 11) E('come', 'flat', 'win', b.amt, b.amt, true);
+      else if (t === 2 || t === 3 || t === 12) E('come', 'flat', 'lose', b.amt);
+      else {
+        const k = 'come' + t;
+        bets[k] = { amt: (bets[k] ? bets[k].amt : 0) + b.amt, odds: bets[k] ? bets[k].odds : 0 };
+        ev.push({ key: 'come', part: 'flat', type: 'move', stake: b.amt, win: 0, rack: 0, to: k });
+      }
+      delete bets.come;
+    }
+    if (bets.dc) {
+      const b = bets.dc;
+      if (t === 2 || t === 3) { E('dc', 'flat', 'win', b.amt, b.amt, true); delete bets.dc; }
+      else if (t === 7 || t === 11) { E('dc', 'flat', 'lose', b.amt); delete bets.dc; }
+      else if (t === 12) E('dc', 'flat', 'push', b.amt, 0, false);
+      else {
+        const k = 'dc' + t;
+        bets[k] = { amt: (bets[k] ? bets[k].amt : 0) + b.amt, odds: bets[k] ? bets[k].odds : 0 };
+        ev.push({ key: 'dc', part: 'flat', type: 'move', stake: b.amt, win: 0, rack: 0, to: k });
+        delete bets.dc;
+      }
+    }
+    // Place bets and hardways are off on the come-out.
+    for (const n of NUMS) {
+      const k = 'place' + n, b = bets[k];
+      if (!b || !on) continue;
+      if (t === 7) { E(k, 'flat', 'lose', b.amt); delete bets[k]; }
+      else if (t === n) E(k, 'flat', 'win', b.amt, pay(b.amt, PLACE[n]), false);
+    }
+    for (const n of [4, 6, 8, 10]) {
+      const k = 'hard' + n, b = bets[k];
+      if (!b || !on) continue;
+      if (t === 7 || (t === n && !hard)) { E(k, 'flat', 'lose', b.amt); delete bets[k]; }
+      else if (t === n && hard) E(k, 'flat', 'win', b.amt, b.amt * (n === 6 || n === 8 ? 9 : 7), false);
+    }
+    for (const n of [6, 8]) {
+      const k = 'big' + n, b = bets[k];
+      if (!b) continue;
+      if (t === 7) { E(k, 'flat', 'lose', b.amt); delete bets[k]; }
+      else if (t === n) E(k, 'flat', 'win', b.amt, b.amt, false);
+    }
+    // One-roll bets. A winning field bet stays up; props come down win or lose.
+    if (bets.field) {
+      const b = bets.field;
+      if ([5, 6, 7, 8].includes(t)) { E('field', 'flat', 'lose', b.amt); delete bets.field; }
+      else E('field', 'flat', 'win', b.amt, b.amt * (t === 2 ? 2 : t === 12 ? opts.field12 : 1), false);
+    }
+    for (const k of Object.keys(PROPS)) {
+      const b = bets[k];
+      if (!b) continue;
+      if (PROP_HITS[k].includes(t)) E(k, 'flat', 'win', b.amt, b.amt * PROPS[k][0], true);
+      else E(k, 'flat', 'lose', b.amt);
+      delete bets[k];
+    }
+    for (const h of HOPS) {
+      const k = hopKey(h), b = bets[k];
+      if (!b) continue;
+      const hit = (d1 === h[0] && d2 === h[1]) || (d1 === h[1] && d2 === h[0]);
+      if (hit) E(k, 'flat', 'win', b.amt, b.amt * (h[0] === h[1] ? 30 : 15), true);
+      else E(k, 'flat', 'lose', b.amt);
+      delete bets[k];
+    }
+    // Lucky Roller: track the numbers rolled since the last 7.
+    const hits = t === 7 ? [] : [...new Set([...(st.hits || []), t])].sort((a, b) => a - b);
+    for (const k of Object.keys(LUCKY)) {
+      const b = bets[k];
+      if (!b) continue;
+      if (t === 7) { E(k, 'flat', 'lose', b.amt); delete bets[k]; }
+      else if (LUCKY[k].nums.every((x) => hits.includes(x))) { E(k, 'flat', 'win', b.amt, b.amt * LUCKY[k].pays, true); delete bets[k]; }
+    }
+
+    let np = point;
+    if (!on && NUMS.includes(t)) np = t;
+    else if (on && (t === 7 || t === point)) np = null;
+    return { point: np, bets, hits, events: ev, call: call(st.point, d1, d2), total: t, hard };
+  }
+
+  // What the stickman says.
+  function call(point, d1, d2) {
+    const t = d1 + d2, hard = d1 === d2, w = WORD[t];
+    const how = [4, 6, 8, 10].includes(t) ? (hard ? ' the hard way' : ', easy') : '';
+    if (point == null) {
+      if (t === 7) return { big: 'Seven', line: 'Seven, front line winner! Pay the pass line.' };
+      if (t === 11) return { big: 'Yo', line: 'Yo-leven, front line winner!' };
+      if (t === 2) return { big: 'Craps', line: 'Aces, craps! Line away, pay the don’ts.' };
+      if (t === 3) return { big: 'Craps', line: 'Ace-deuce, craps! Line away, pay the don’ts.' };
+      if (t === 12) return { big: 'Craps', line: 'Twelve, craps! Line away, the don’ts push.' };
+      return { big: w, line: `${w}${how}. The point is ${w.toLowerCase()}. Mark it!` };
+    }
+    if (t === 7) return { big: 'Seven out', line: 'Seven out, line away! Pay the don’ts. New shooter coming out.' };
+    if (t === point) return { big: 'Winner', line: `${w}${how}, winner! Pay the line, the point is made.` };
+    const extra = { 2: 'Aces, craps two.', 3: 'Ace-deuce, three craps three.', 11: 'Yo-leven!', 12: 'Twelve, midnight.', 9: 'Nine, center field nine.', 5: 'Five, no field five.' }[t];
+    return { big: w, line: extra || `${w}${how}.` };
+  }
+
+  return { HOPS, hopKey, LUCKY, NUMS, WAYS, TAKE, LAY, PLACE, PROPS, ODDS_LIMITS, WORD, pay, pWin, name, num, info, effEdge, maxOdds, oddsBase, canPlace, canRemove, grade, resolve, call };
+})();
+</script>
+
+<script>
+(() => {
+  const KEY = 'craps-trainer.v1';
+  const $ = (s) => document.querySelector(s);
+  const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const NUMS = Craps.NUMS;
+  const UNITS = [[1, '#ece6d8', true], [5, '#b23a3a'], [25, '#2f7d5b'], [100, '#2a2d33']];
+  const R = { coach: 'stop', odds: '345', field12: 3, speed: 'casino', quiz: 'on' };
+  const opts = () => ({ odds: R.odds, field12: +R.field12 });
+  const blankStats = () => ({ dec: 0, sound: 0, streak: 0, best: 0, rolls: 0, net: 0, wager: { smart: 0, fair: 0, costly: 0 }, edgeSum: 0, wagerSum: 0, quiz: 0, quizOk: 0, mistakes: [] });
+  let stats = blankStats();
+  let rack = 1000;
+  let unit = 5;
+  const S = { point: null, bets: {}, hist: [], shooterRolls: 0, hits: [] };
+  const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } })();
+  if (saved) {
+    Object.assign(R, saved.R || {});
+    if (saved.stats) stats = Object.assign(blankStats(), saved.stats);
+    if (typeof saved.rack === 'number') rack = saved.rack;
+    if (typeof saved.unit === 'number') unit = saved.unit;
+    if (saved.S && saved.S.bets) { S.point = saved.S.point ?? null; S.bets = saved.S.bets; S.hist = saved.S.hist || []; S.shooterRolls = saved.S.shooterRolls || 0; S.hits = saved.S.hits || []; }
+  }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ R, stats, rack, unit, S: { point: S.point, bets: S.bets, hist: S.hist, shooterRolls: S.shooterRolls, hits: S.hits } })); } catch (e) {} };
+
+  // Bets as they stood at the last roll, to tell which ones changed and need grading.
+  let lockedIn = snapshot();
+  let undo = [];
+  let busy = false;
+  let takedown = false;
+  let coachView = { kind: 'intro' };
+  let pending = null; // a costly bet waiting on the player's say-so
+  let quiz = null;
+  let lastRef = null;
+
+  function snapshot() { const o = {}; for (const k in S.bets) { o[k] = S.bets[k].amt; o['odds:' + k] = S.bets[k].odds || 0; } return o; }
+
+  // ---------- formatting ----------
+  function money(n) { return '$' + Math.abs(n).toLocaleString('en-US'); }
+  const signed = (n) => n === 0 ? '$0' : (n > 0 ? '+' : '−') + money(n);
+  const pct = (e) => e < 0.005 ? '0%' : e.toFixed(2) + '%';
+  const chipAmt = (n) => n >= 10000 ? '$' + Math.round(n / 1000) + 'k' : n >= 1000 ? '$' + (n / 1000).toFixed(n % 1000 ? 1 : 0) + 'k' : '$' + n;
+  const onTable = () => Object.values(S.bets).reduce((a, b) => a + b.amt + (b.odds || 0), 0);
+  const GRADE = { smart: 'Smart', fair: 'Fair', costly: 'Costly' };
+  const nm = Craps.name;
+  const wordN = (n) => Craps.WORD[n].toLowerCase();
+  function toast(msg) {
+    const t = $('#toast'); t.textContent = msg; t.hidden = false;
+    clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 2800);
+  }
+  const fast = () => R.speed === 'fast' || reduced;
+  const wait = (ms) => new Promise((r) => setTimeout(r, fast() ? Math.min(ms, 140) : ms));
+  function rand(n) {
+    if (window.crypto && crypto.getRandomValues) { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; }
+    return Math.floor(Math.random() * n);
+  }
+  const rnd = () => rand(1e9) / 1e9;
+  function dieSvg(v, fill = '#c81f2e', pip = '#fff') {
+    const P = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }[v];
+    return `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="5" fill="${fill}"/>${P.map((i) => `<circle cx="${6 + (i % 3) * 6}" cy="${6 + Math.floor(i / 3) * 6}" r="2.1" fill="${pip}"/>`).join('')}</svg>`;
+  }
+
+  // ---------- the layout ----------
+  const W = 1050, H = 720;
+  const BOX = (i) => ({ x: 140 + i * (620 / 6), w: 620 / 6 });
+  const SPOTS = {}; // key -> {x,y,w,h} hit area
+  const ANCHOR = {}; // chip positions
+  NUMS.forEach((n, i) => {
+    const b = BOX(i), cx = b.x + b.w / 2;
+    SPOTS['place' + n] = { x: b.x, y: 20, w: b.w, h: 120 };
+    ANCHOR['place' + n] = [cx + 28, 110];
+    ANCHOR['come' + n] = [cx - 30, 54];
+    ANCHOR['dc' + n] = [cx + 30, 54];
+    ANCHOR['puck' + n] = [cx, 34];
+  });
+  Object.assign(SPOTS, {
+    dc: { x: 50, y: 20, w: 90, h: 120 }, come: { x: 140, y: 150, w: 620, h: 90 }, field: { x: 140, y: 250, w: 620, h: 95 },
+    big6: { x: 50, y: 150, w: 90, h: 97 }, big8: { x: 50, y: 247, w: 90, h: 98 },
+    dp: { x: 50, y: 355, w: 710, h: 55 }, pass: { x: 50, y: 420, w: 710, h: 80 },
+    hard6: { x: 780, y: 40, w: 100, h: 72 }, hard10: { x: 880, y: 40, w: 100, h: 72 },
+    hard8: { x: 780, y: 114, w: 100, h: 72 }, hard4: { x: 880, y: 114, w: 100, h: 72 },
+    any7: { x: 780, y: 220, w: 200, h: 46 },
+    two: { x: 780, y: 268, w: 100, h: 64 }, twelve: { x: 880, y: 268, w: 100, h: 64 },
+    three: { x: 780, y: 334, w: 100, h: 64 }, yo: { x: 880, y: 334, w: 100, h: 64 },
+    anycraps: { x: 780, y: 400, w: 200, h: 46 },
+    lrlow: { x: 664, y: 556, w: 104, h: 96 }, lrhigh: { x: 770, y: 556, w: 104, h: 96 }, lrall: { x: 876, y: 556, w: 104, h: 96 }
+  });
+  Object.assign(ANCHOR, {
+    dc: [95, 112], come: [660, 196], field: [600, 326], big6: [95, 222], big8: [95, 320], dp: [610, 383], pass: [610, 462],
+    any7: [935, 243], anycraps: [935, 423], puckOff: [95, 40]
+  });
+  // Hop bets: two rows across the bottom of the layout.
+  const HOPW = 590 / 9;
+  Craps.HOPS.forEach((hp, i) => { const row = i < 9 ? 0 : 1, col = row ? i - 9 : i; SPOTS[Craps.hopKey(hp)] = { x: 50 + col * HOPW, y: 554 + row * 76, w: HOPW, h: 74 }; });
+  const TRK = [2, 3, 4, 5, 6, 8, 9, 10, 11, 12];
+  for (const k of ['hard6', 'hard10', 'hard8', 'hard4', 'two', 'twelve', 'three', 'yo', 'lrlow', 'lrhigh', 'lrall'].concat(Craps.HOPS.map(Craps.hopKey))) { const s = SPOTS[k]; ANCHOR[k] = [s.x + s.w - 22, s.y + s.h - 20]; }
+  const oddsAnchor = (k) => { const a = ANCHOR[k]; return [a[0] + 13, a[1] - 11]; };
+
+  function svgDie(x, y, s, v) {
+    const P = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }[v];
+    const step = s / 4;
+    return `<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${s * .2}" fill="#c81f2e" stroke="rgba(0,0,0,.3)"/>` + P.map((i) => `<circle cx="${x + step * (1 + i % 3)}" cy="${y + step * (1 + Math.floor(i / 3))}" r="${s * .09}" fill="#fff"/>`).join('');
+  }
+  function buildLayout() {
+    const sp = (k, label, inner) => { const s = SPOTS[k]; return `<g class="spotg" data-bet="${k}" tabindex="0" role="button" aria-label="${label}"><rect class="hit" x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" rx="6"/>${inner || ''}</g>`; };
+    let h = `<defs><pattern id="pyr" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#101826"/><path d="M0 0 L8 8 L0 16 Z" fill="#2a3a58"/><path d="M16 0 L8 8 L16 16 Z" fill="#1a2740"/><path d="M0 0 L8 8 L16 0 Z" fill="#33476b"/></pattern></defs>`;
+    h += `<rect class="wall" x="0" y="0" width="34" height="${H}" rx="4"/><text class="lay-sm" font-size="9" transform="translate(23 ${H / 2}) rotate(-90)" text-anchor="middle" fill="rgba(245,239,225,.45)">BACK WALL</text>`;
+    // Number boxes.
+    NUMS.forEach((n, i) => {
+      const b = BOX(i), cx = b.x + b.w / 2, P = Craps.PLACE[n];
+      h += sp('place' + n, `Place ${n}, pays ${P[0]} to ${P[1]}`,
+        `<rect class="lay-line" x="${b.x}" y="20" width="${b.w}" height="120"/><text class="lay-txt ${n === 6 || n === 8 ? '' : 'brass'}" x="${cx}" y="104" font-size="44" text-anchor="middle">${n}</text><text class="lay-sm" x="${cx}" y="134" font-size="9" text-anchor="middle">PLACE ${P[0]}:${P[1]}</text>`);
+    });
+    h += sp('dc', "Don't come bar 12", `<rect class="lay-line" x="50" y="20" width="90" height="120"/><text class="lay-txt" x="95" y="80" font-size="15" text-anchor="middle">DON'T</text><text class="lay-txt" x="95" y="97" font-size="15" text-anchor="middle">COME</text><text class="lay-sm" x="95" y="135" font-size="8" text-anchor="middle">BAR</text>${svgDie(73, 104, 20, 6)}${svgDie(97, 104, 20, 6)}`);
+    h += sp('come', 'Come, pays 1 to 1', `<rect class="lay-line" x="140" y="150" width="620" height="90"/><text class="lay-txt red" x="450" y="214" font-size="64" text-anchor="middle" letter-spacing="10">COME</text>`);
+    // Field.
+    const f12 = +R.field12 === 3 ? 'TRIPLE' : 'DOUBLE';
+    const fn = [2, 3, 4, 9, 10, 11, 12];
+    h += sp('field', `Field, one roll. Wins on 2, 3, 4, 9, 10, 11, 12. 2 pays double, 12 pays ${f12.toLowerCase()}`,
+      `<rect class="lay-line" x="140" y="250" width="620" height="95"/>` +
+      fn.map((v, i) => { const x = 190 + i * 87; const ring = v === 2 || v === 12; return `${ring ? `<circle cx="${x}" cy="284" r="22" class="lay-line" stroke="var(--brass)"/>` : ''}<text class="lay-txt brass" x="${x}" y="296" font-size="30" text-anchor="middle">${v}</text>${ring ? `<text class="lay-sm" x="${x}" y="320" font-size="8" text-anchor="middle">${v === 2 ? 'DOUBLE' : f12}</text>` : ''}`; }).join('') +
+      `<text class="lay-txt" x="450" y="335" font-size="20" text-anchor="middle" letter-spacing="8">FIELD</text>`);
+    h += sp('big6', 'Big 6, pays even money', `<rect class="lay-line" x="50" y="150" width="90" height="97"/><text class="lay-sm" x="95" y="172" font-size="10" text-anchor="middle">BIG</text><text class="lay-txt red" x="95" y="212" font-size="38" text-anchor="middle">6</text>`);
+    h += sp('big8', 'Big 8, pays even money', `<rect class="lay-line" x="50" y="247" width="90" height="98"/><text class="lay-sm" x="95" y="269" font-size="10" text-anchor="middle">BIG</text><text class="lay-txt red" x="95" y="309" font-size="38" text-anchor="middle">8</text>`);
+    h += sp('dp', "Don't pass bar, pays 1 to 1, 12 pushes", `<rect class="lay-line" x="50" y="355" width="710" height="55"/><text class="lay-txt" x="320" y="391" font-size="24" text-anchor="middle" letter-spacing="3">DON'T PASS BAR</text>${svgDie(452, 371, 22, 6)}${svgDie(478, 371, 22, 6)}`);
+    h += sp('pass', 'Pass line, pays 1 to 1', `<rect class="lay-line" x="50" y="420" width="710" height="80" rx="10"/><text class="lay-txt" x="320" y="476" font-size="44" text-anchor="middle" letter-spacing="8">PASS LINE</text>`);
+    // Center of the table: hard ways and one-roll bets.
+    h += `<rect class="lay-line" x="776" y="14" width="208" height="178" rx="10" stroke="var(--brass)"/><text class="sec-h" x="880" y="31" font-size="10" text-anchor="middle">HARD WAYS</text>`;
+    h += `<rect class="lay-line" x="776" y="196" width="208" height="256" rx="10" stroke="var(--brass)"/><text class="sec-h" x="880" y="213" font-size="10" text-anchor="middle">ONE-ROLL BETS</text>`;
+    const prop = (k, label, dice, pays) => { const s = SPOTS[k]; const cx = s.x + s.w / 2; const dsz = 22;
+      return sp(k, `${label}, pays ${pays}`, `<rect class="lay-line" x="${s.x + 4}" y="${s.y + 4}" width="${s.w - 8}" height="${s.h - 8}" rx="6" stroke-width="1.4"/>${dice.map((v, i) => svgDie(cx - dice.length * (dsz + 4) / 2 + i * (dsz + 4) + 2, s.y + 13, dsz, v)).join('')}<text class="lay-sm" x="${cx}" y="${s.y + s.h - 14}" font-size="10" text-anchor="middle">${pays.toUpperCase()}</text>`); };
+    const wide = (k, label, txt, pays, size) => { const s = SPOTS[k];
+      return sp(k, label, `<rect class="lay-line" x="${s.x + 4}" y="${s.y + 4}" width="${s.w - 8}" height="${s.h - 8}" rx="6" stroke-width="1.4"/><text class="lay-txt red" x="${s.x + 78}" y="${s.y + 31}" font-size="${size}" text-anchor="middle" letter-spacing="2">${txt}</text><text class="lay-sm" x="${s.x + 160}" y="${s.y + 28}" font-size="10" text-anchor="middle">${pays}</text>`); };
+    h += prop('hard6', 'Hard 6', [3, 3], '9 to 1') + prop('hard10', 'Hard 10', [5, 5], '7 to 1') + prop('hard8', 'Hard 8', [4, 4], '9 to 1') + prop('hard4', 'Hard 4', [2, 2], '7 to 1');
+    h += wide('any7', 'Any seven, one roll, pays 4 to 1', 'SEVEN', '4 TO 1', 20);
+    h += prop('two', 'Aces, 2, one roll', [1, 1], '30 to 1') + prop('twelve', 'Twelve, one roll', [6, 6], '30 to 1') + prop('three', 'Ace-deuce, 3, one roll', [1, 2], '15 to 1') + prop('yo', 'Yo, 11, one roll', [5, 6], '15 to 1');
+    h += wide('anycraps', 'Any craps, one roll, pays 7 to 1', 'ANY CRAPS', '7 TO 1', 16);
+    // Hop bets.
+    h += `<rect class="lay-line" x="46" y="524" width="598" height="188" rx="10" stroke="var(--brass)"/><text class="sec-h" x="345" y="543" font-size="10" text-anchor="middle">HOP BETS · ONE ROLL ON AN EXACT PAIR</text>`;
+    h += Craps.HOPS.map((hp) => prop(Craps.hopKey(hp), `Hop ${hp[0]}-${hp[1]}, one roll`, hp, hp[0] === hp[1] ? '30 to 1' : '15 to 1')).join('');
+    // Lucky Roller.
+    h += `<rect class="lay-line" x="656" y="524" width="328" height="188" rx="10" stroke="var(--brass)"/><text class="sec-h" x="820" y="543" font-size="10" text-anchor="middle">LUCKY ROLLER · ALL BEFORE A 7</text>`;
+    const lucky = (k, title, nums, pays) => { const s = SPOTS[k], cx = s.x + s.w / 2;
+      return sp(k, `Lucky Roller ${title.toLowerCase()}: ${nums} all before a 7, pays ${pays}`, `<rect class="lay-line" x="${s.x + 4}" y="${s.y + 4}" width="${s.w - 8}" height="${s.h - 8}" rx="6" stroke-width="1.4"/><text class="lay-txt brass" x="${cx}" y="${s.y + 32}" font-size="20" text-anchor="middle" letter-spacing="2">${title}</text><text class="lay-sm" x="${cx}" y="${s.y + 52}" font-size="9" text-anchor="middle">${nums}</text><text class="lay-sm" x="${cx}" y="${s.y + 78}" font-size="10" text-anchor="middle">${pays.toUpperCase()}</text>`); };
+    h += lucky('lrlow', 'LOW', '2 · 3 · 4 · 5 · 6', '34 to 1') + lucky('lrhigh', 'HIGH', '8 · 9 · 10 · 11 · 12', '34 to 1') + lucky('lrall', 'ALL', '2–6 AND 8–12', '175 to 1');
+    h += TRK.map((n, i) => `<g class="trk" id="trk${n}" transform="translate(${680 + i * 31} 674)"><circle r="12"/><text>${n}</text></g>`).join('');
+    h += `<text class="lay-sm" x="820" y="704" font-size="8" text-anchor="middle">ROLLED SINCE THE LAST 7</text>`;
+    h += `<text class="lay-sm" font-size="9" transform="translate(1030 ${H / 2}) rotate(90)" text-anchor="middle" fill="rgba(245,239,225,.45)">SHOOTER</text>`;
+    h += `<g id="chips"></g><g id="floats"></g>`;
+    h += `<g class="puck" id="puck"><circle r="15" fill="#1b1d22" stroke="#f5efe1" stroke-width="2"/><text id="puckTxt" class="chip-amt" fill="#f5efe1" font-size="10">OFF</text></g>`;
+    $('#lay').innerHTML = h;
+  }
+
+  // ---------- chips on the layout ----------
+  const chipEls = new Map();
+  function chipColor(n) { let c = UNITS[0]; for (const u of UNITS) if (n >= u[0]) c = u; return c; }
+  function chipMarkup(amt) {
+    const c = chipColor(amt);
+    return `<circle r="18" fill="${c[1]}" stroke="rgba(0,0,0,.45)" stroke-width="1"/><circle r="18" fill="none" stroke="#f5efe1" stroke-width="4" stroke-dasharray="5 6.3"/><circle r="12" fill="${c[1]}" stroke="rgba(255,255,255,.35)"/><text class="chip-amt" fill="${c[2] ? '#1b1d22' : '#fff'}">${chipAmt(amt)}</text>`;
+  }
+  function desiredChips() {
+    const out = [];
+    for (const k in S.bets) {
+      const b = S.bets[k];
+      if (b.amt) out.push({ id: k, amt: b.amt, at: ANCHOR[k], tap: /^(come|dc)\d/.test(k) });
+      if (b.odds) out.push({ id: k + ':odds', amt: b.odds, at: oddsAnchor(k), tap: /^(come|dc)\d/.test(k) });
+    }
+    return out;
+  }
+  const place = (el, at) => { el.style.transform = `translate(${at[0]}px, ${at[1]}px)`; el.style.setProperty('--to', `translate(${at[0]}px, ${at[1]}px)`); };
+  function renderChips() {
+    const g = $('#chips');
+    const want = desiredChips();
+    const ids = new Set(want.map((c) => c.id));
+    for (const [id, el] of chipEls) if (!ids.has(id)) { el.remove(); chipEls.delete(id); }
+    for (const c of want) {
+      let el = chipEls.get(c.id);
+      if (!el) {
+        el = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        el.setAttribute('class', 'chip-g new');
+        place(el, c.at);
+        chipEls.set(c.id, el);
+      }
+      if (el.dataset.amt !== String(c.amt)) { el.innerHTML = chipMarkup(c.amt); el.dataset.amt = c.amt; }
+      el.classList.toggle('tap', c.tap);
+      el.dataset.bet = c.id.replace(':odds', '');
+      place(el, c.at);
+      g.appendChild(el); // odds after flats keeps the stacking order
+    }
+    // Puck.
+    const pk = $('#puck');
+    const at = S.point ? ANCHOR['puck' + S.point] : ANCHOR.puckOff;
+    pk.style.transform = `translate(${at[0]}px, ${at[1]}px)`;
+    pk.querySelector('circle').setAttribute('fill', S.point ? '#f5efe1' : '#1b1d22');
+    const pt = $('#puckTxt'); pt.textContent = S.point ? 'ON' : 'OFF'; pt.setAttribute('fill', S.point ? '#1b1d22' : '#f5efe1');
+    TRK.forEach((n) => { const t = document.getElementById('trk' + n); if (t) t.classList.toggle('lit', S.hits.includes(n)); });
+    document.querySelectorAll('.spotg').forEach((el) => {
+      const k = el.dataset.bet;
+      el.classList.toggle('closed', !!Craps.LUCKY[k] && S.hits.length > 0 && !S.bets[k]);
+      el.classList.toggle('has', !!S.bets[k] || (k.startsWith('place') && (S.bets['come' + k.slice(5)] || S.bets['dc' + k.slice(5)])));
+    });
+  }
+  function floatText(at, txt, lose) {
+    const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    t.setAttribute('class', 'payfloat' + (lose ? ' lose' : ''));
+    t.setAttribute('x', at[0]); t.setAttribute('y', at[1] - 26);
+    t.textContent = txt;
+    $('#floats').appendChild(t);
+    setTimeout(() => t.remove(), 1700);
+  }
+
+  // ---------- dice ----------
+  const DS = 44; // die size in layout units
+  const HOME = [[1022, 236], [1022, 290]];
+  const FINAL = { 1: [0, 0], 6: [0, 180], 3: [0, -90], 4: [0, 90], 2: [-90, 0], 5: [90, 0] };
+  const dice = [];
+  function buildDice() {
+    const fx = $('#dicefx');
+    const P = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+    for (let i = 0; i < 2; i++) {
+      const d = document.createElement('div');
+      d.className = 'die';
+      d.innerHTML = `<div class="shadow"></div><div class="cube">${[1, 2, 3, 4, 5, 6].map((v) => `<div class="face f${v}">${Array.from({ length: 9 }, (_, j) => `<i class="${P[v].includes(j) ? 'on' : ''}"></i>`).join('')}</div>`).join('')}</div>`;
+      fx.appendChild(d);
+      const v = 1 + rand(6);
+      dice.push({ el: d, cube: d.querySelector('.cube'), sh: d.querySelector('.shadow'), x: HOME[i][0], y: HOME[i][1], z: 0, rx: FINAL[v][0], ry: FINAL[v][1], rz: rand(360), v });
+    }
+    sizeDice();
+    dice.forEach(drawDie);
+  }
+  let scale = 1;
+  function sizeDice() { scale = $('#board').clientWidth / W; $('#dicefx').style.setProperty('--ds', DS * scale + 'px'); }
+  function drawDie(d) {
+    const s = 1 + d.z / 240;
+    d.el.style.transform = `translate(${d.x * scale}px, ${d.y * scale}px)`;
+    d.cube.style.transform = `perspective(${520 * scale}px) scale(${s}) rotateZ(${d.rz}deg) rotateX(${d.rx}deg) rotateY(${d.ry}deg)`;
+    const off = d.z * scale;
+    d.sh.style.transform = `translate(${off * .45}px, ${off * .7}px) scale(${1 + d.z / 400})`;
+    d.sh.style.opacity = Math.max(.15, .6 - d.z / 300);
+  }
+
+  // A small physics run: the throw, bounces off the felt, the back wall's rubber pyramids and the rails, and dice-to-dice knocks.
+  function simulateThrow() {
+    const h = DS / 2, G = 2300, dt = 1 / 240;
+    const ys = 240 + (rnd() - .5) * 160;
+    const b = [0, 1].map((i) => ({
+      x: 1000 + i * 8, y: ys + (i ? 34 : -34), z: 70,
+      vx: -(1350 + rnd() * 420), vy: (250 - ys) * .6 + (rnd() - .5) * 160, vz: 260 + rnd() * 160, path: 0, frames: []
+    }));
+    let t = 0;
+    for (let step = 0; step < 240 * 5; step++) {
+      for (const d of b) {
+        const ox = d.x, oy = d.y, oz = d.z;
+        d.vz -= G * dt;
+        d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt;
+        if (d.z <= 0) {
+          d.z = 0;
+          if (d.vz < -90) { d.vz = -d.vz * .36; d.vx *= .8; d.vy *= .8; } else d.vz = 0;
+        }
+        if (d.z === 0 && d.vz === 0) {
+          const sp = Math.hypot(d.vx, d.vy), dec = 1150 * dt;
+          if (sp <= dec) { d.vx = 0; d.vy = 0; } else { d.vx *= (sp - dec) / sp; d.vy *= (sp - dec) / sp; }
+        }
+        if (d.x < 36 + h) { d.x = 36 + h; d.vx = -d.vx * .5; d.vy += (rnd() - .5) * Math.abs(d.vx) * .55; d.vz += 140 + rnd() * 120; }
+        if (d.x > W - h) { d.x = W - h; d.vx = -d.vx * .4; }
+        if (d.y < h + 4) { d.y = h + 4; d.vy = -d.vy * .55; }
+        if (d.y > H - h - 4) { d.y = H - h - 4; d.vy = -d.vy * .55; }
+        d.path += Math.hypot(d.x - ox, d.y - oy, d.z - oz);
+      }
+      // Dice knock into each other.
+      const [p, q] = b, dx = q.x - p.x, dy = q.y - p.y, dist = Math.hypot(dx, dy);
+      if (dist < DS && Math.abs(p.z - q.z) < DS && dist > 0) {
+        const nx = dx / dist, ny = dy / dist, over = DS - dist;
+        p.x -= nx * over / 2; p.y -= ny * over / 2; q.x += nx * over / 2; q.y += ny * over / 2;
+        const rel = (q.vx - p.vx) * nx + (q.vy - p.vy) * ny;
+        if (rel < 0) { const j = -rel * .85; p.vx -= nx * j; p.vy -= ny * j; q.vx += nx * j; q.vy += ny * j; }
+      }
+      t += dt;
+      if (step % 4 === 0) for (const d of b) d.frames.push([d.x, d.y, d.z, d.path]);
+      if (t > .6 && b.every((d) => d.z === 0 && d.vz === 0 && Math.hypot(d.vx, d.vy) < 1)) break;
+    }
+    for (const d of b) d.frames.push([d.x, d.y, d.z, d.path]);
+    return b;
+  }
+  function frameLoop(dur, fn) {
+    return new Promise((res) => {
+      const t0 = performance.now();
+      const tick = (now) => {
+        const p = Math.min(1, (now - t0) / dur);
+        fn(p);
+        if (p < 1) requestAnimationFrame(tick); else res();
+      };
+      requestAnimationFrame(tick);
+    });
+  }
+  async function throwDice(v1, v2) {
+    const vals = [v1, v2];
+    if (reduced) {
+      dice.forEach((d, i) => { const f = FINAL[vals[i]]; Object.assign(d, { x: 360 + i * 70, y: 250 + (i ? 20 : -10), z: 0, rx: f[0], ry: f[1], rz: rand(40) - 20, v: vals[i] }); drawDie(d); });
+      return;
+    }
+    const run = simulateThrow();
+    const speed = R.speed === 'fast' ? 2.2 : 1;
+    // The shooter picks the dice up and shakes them.
+    const start = dice.map((d) => ({ x: d.x, y: d.y, rx: d.rx, ry: d.ry, rz: d.rz }));
+    await frameLoop(320 / speed, (p) => {
+      const e = p * p * (3 - 2 * p);
+      dice.forEach((d, i) => {
+        const r = run[i].frames[0];
+        d.x = start[i].x + (r[0] - start[i].x) * e; d.y = start[i].y + (r[1] - start[i].y) * e; d.z = r[2] * e;
+        d.rz = start[i].rz + Math.sin(p * 18 + i) * 8;
+        drawDie(d);
+      });
+    });
+    const spin = dice.map((d, i) => {
+      const f = FINAL[vals[i]], s = () => (rnd() < .5 ? -1 : 1);
+      const rz = rand(360);
+      return { f, rz, sx: s() * (620 + rnd() * 500), sy: s() * (420 + rnd() * 500), sz: s() * (120 + rnd() * 260), from: { rx: d.rx, ry: d.ry, rz: d.rz } };
+    });
+    const nF = Math.max(run[0].frames.length, run[1].frames.length);
+    const dur = (nF / 60) * 1000 / speed;
+    await frameLoop(dur, (p) => {
+      const fi = p * (nF - 1);
+      dice.forEach((d, i) => {
+        const fr = run[i].frames, a = fr[Math.min(fr.length - 1, Math.floor(fi))], b = fr[Math.min(fr.length - 1, Math.ceil(fi))], k = fi - Math.floor(fi);
+        d.x = a[0] + (b[0] - a[0]) * k; d.y = a[1] + (b[1] - a[1]) * k; d.z = a[2] + (b[2] - a[2]) * k;
+        const total = fr[fr.length - 1][3] || 1, prog = (a[3] + (b[3] - a[3]) * k) / total;
+        const left = 1 - prog;
+        const sp = spin[i];
+        d.rx = sp.f[0] + sp.sx * left; d.ry = sp.f[1] + sp.sy * left; d.rz = sp.rz + sp.sz * left;
+        drawDie(d);
+      });
+    });
+    dice.forEach((d, i) => { d.rx = spin[i].f[0]; d.ry = spin[i].f[1]; d.v = vals[i]; drawDie(d); });
+  }
+  async function returnDice() {
+    const from = dice.map((d) => [d.x, d.y]);
+    await frameLoop(fast() ? 120 : 520, (p) => {
+      const e = 1 - Math.pow(1 - p, 3);
+      dice.forEach((d, i) => { d.x = from[i][0] + (HOME[i][0] - from[i][0]) * e; d.y = from[i][1] + (HOME[i][1] - from[i][1]) * e; d.z = 0; drawDie(d); });
+    });
+  }
+
+  // ---------- betting ----------
+  // A tap on the layout: what bet does it mean right now?
+  function resolveTap(k) {
+    const on = S.point != null;
+    if (k === 'pass' && on && S.bets.pass) return 'odds:pass';
+    if (k === 'dp' && on && S.bets.dp) return 'odds:dp';
+    if (/^(come|dc)\d/.test(k)) return 'odds:' + k;
+    return k;
+  }
+  function amountOn(key) {
+    if (key.startsWith('odds:')) { const b = S.bets[key.slice(5)]; return b ? b.odds || 0 : 0; }
+    return S.bets[key] ? S.bets[key].amt : 0;
+  }
+  function setAmount(key, v) {
+    if (key.startsWith('odds:')) { S.bets[key.slice(5)].odds = v; return; }
+    if (v <= 0) { const keep = S.bets[key] && S.bets[key].odds; if (!keep) delete S.bets[key]; else S.bets[key].amt = 0; return; }
+    if (!S.bets[key]) S.bets[key] = { amt: 0, odds: 0 };
+    S.bets[key].amt = v;
+  }
+  function tapSpot(k) {
+    if (busy) return;
+    if (quiz && !quiz.done) { toast('Answer the payout question first, or skip it.'); return; }
+    if (takedown) return takeDown(k);
+    addBet(resolveTap(k), unit);
+  }
+  function addBet(key, amt, force) {
+    const why = Craps.canPlace(key, S, opts());
+    if (why) { toast(why); coachView = { kind: 'blocked', why, key }; renderCoach(); return false; }
+    let add = amt;
+    if (key.startsWith('odds:')) {
+      const max = Craps.maxOdds(key, S, opts()), have = amountOn(key);
+      if (have >= max) { toast(`Your odds there are at the table max (${money(max)}).`); return false; }
+      add = Math.min(add, max - have);
+    }
+    if (add > rack) { toast('Not enough in your rack for that chip.'); return false; }
+    const total = amountOn(key) + add;
+    const g = Craps.grade(key, total, S, opts());
+    if (!force && R.coach === 'stop' && g.std > 4.01 && amountOn(key) === 0) {
+      pending = { key, amt: add, g };
+      coachView = { kind: 'stop', key, amt: add, g };
+      renderCoach(); flashSpot(key);
+      return false;
+    }
+    rack -= add;
+    setAmount(key, total);
+    undo.push({ key, amt: add });
+    pending = null;
+    coachView = { kind: 'tip', key, total, g };
+    lastRef = key;
+    save();
+    renderChips(); renderCoach(); renderControls(); renderMeters(); renderRef();
+    return true;
+  }
+  function takeDown(k) {
+    let key = resolveTap(k);
+    // Take odds down before the bet under them.
+    if (!key.startsWith('odds:') && S.bets[key] && S.bets[key].odds) key = 'odds:' + key;
+    if (key.startsWith('odds:') && !amountOn(key)) key = key.slice(5);
+    const have = amountOn(key);
+    if (!have) { toast('Nothing of yours to take down there.'); return; }
+    const why = Craps.canRemove(key, S);
+    if (why) { toast(why); return; }
+    rack += have;
+    setAmount(key, 0);
+    if (key.startsWith('odds:')) { const b = S.bets[key.slice(5)]; if (b && !b.amt) delete S.bets[key.slice(5)]; }
+    undo = undo.filter((u) => u.key !== key);
+    const darkNote = (key === 'dp' || /^dc\d/.test(key)) && S.point != null;
+    coachView = { kind: 'down', key, amt: have, darkNote };
+    save();
+    renderChips(); renderCoach(); renderControls(); renderMeters();
+  }
+  function undoLast() {
+    if (busy || !undo.length) return;
+    const u = undo.pop();
+    const have = amountOn(u.key);
+    const back = Math.min(have, u.amt);
+    rack += back;
+    setAmount(u.key, have - back);
+    if (u.key.startsWith('odds:')) { const b = S.bets[u.key.slice(5)]; if (b && !b.amt && !b.odds) delete S.bets[u.key.slice(5)]; }
+    coachView = { kind: 'undo', key: u.key, amt: back };
+    save();
+    renderChips(); renderCoach(); renderControls(); renderMeters();
+  }
+  function flashSpot(key) {
+    const base = key.startsWith('odds:') ? key.slice(5) : key;
+    const sk = /^(come|dc)\d/.test(base) ? 'place' + Craps.num(base) : base;
+    const el = document.querySelector(`.spotg[data-bet="${sk}"]`);
+    if (!el) return;
+    el.classList.add('lit'); setTimeout(() => el.classList.remove('lit'), 700);
+  }
+
+  // Bets whose size changed since the last roll, each graded on its new total.
+  function changedBets() {
+    const now = snapshot(), out = [];
+    for (const k in now) {
+      if (now[k] > (lockedIn[k] || 0)) out.push({ key: k.startsWith('odds:') ? k : k, total: now[k], added: now[k] - (lockedIn[k] || 0) });
+    }
+    return out.map((c) => ({ ...c, g: Craps.grade(c.key, c.total, S, opts()) }));
+  }
+
+  // ---------- the roll ----------
+  async function roll(skipCheck) {
+    if (busy) return;
+    if (quiz && !quiz.done) { toast('Answer the payout question first, or skip it.'); return; }
+    if (!Object.keys(S.bets).length && !skipCheck) { toast('Put a bet down first. The pass line is the place to start.'); return; }
+    const changed = changedBets();
+    const fixes = changed.filter((c) => c.g.fix && c.g.fix !== c.total);
+    if (!skipCheck && R.coach === 'stop' && fixes.length) {
+      coachView = { kind: 'units', fixes };
+      renderCoach();
+      return;
+    }
+    busy = true; pending = null; undo = [];
+    // Grade what the player has put in action.
+    for (const c of changed) record(c);
+    lockedIn = snapshot();
+    renderControls();
+    setMessage('Dice are out. No more bets!', '');
+    const v1 = 1 + rand(6), v2 = 1 + rand(6);
+    await throwDice(v1, v2);
+    const before = S.point;
+    const res = Craps.resolve({ point: S.point, bets: S.bets, hits: S.hits }, v1, v2, opts());
+    const t = v1 + v2;
+    const tone = (before == null && (t === 7 || t === 11)) || (before != null && t === before) ? 'win' : (before != null && t === 7) || (before == null && [2, 3, 12].includes(t)) ? 'lose' : '';
+    showCall(res.call, tone, v1, v2);
+    setMessage(res.call.line, tone);
+    await wait(900);
+    // Losers get swept first, then winners are paid.
+    let lostSum = 0;
+    for (const e of res.events) if (e.type === 'lose') {
+      lostSum += e.stake;
+      const el = chipEls.get(e.part === 'odds' ? e.key + ':odds' : e.key);
+      if (el) { el.classList.add('sweep'); chipEls.delete(e.part === 'odds' ? e.key + ':odds' : e.key); setTimeout(() => el.remove(), 520); }
+    }
+    if (lostSum) await wait(550);
+    let won = 0;
+    for (const e of res.events) {
+      const id = e.part === 'odds' ? e.key + ':odds' : e.key;
+      const at = e.part === 'odds' ? oddsAnchor(e.key) : ANCHOR[e.key];
+      if (e.type === 'win') { won += e.win; floatText(at, '+' + money(e.win)); }
+      if (e.type === 'move') { const el = chipEls.get(id); if (el) { chipEls.delete(id); chipEls.set(e.to, el); } }
+      if (e.type === 'return' || (e.type === 'win' && e.down)) {
+        const el = chipEls.get(id);
+        if (el) { chipEls.delete(id); place(el, [at[0] + 30, at[1] + 30]); el.style.opacity = 0; setTimeout(() => el.remove(), 480); }
+      }
+      rack += e.rack;
+    }
+    S.point = res.point; S.bets = res.bets; S.hits = res.hits;
+    const net = won - lostSum;
+    stats.rolls++; stats.net += net;
+    S.hist.unshift({ t, d: [v1, v2], pt: before == null && NUMS.includes(t), made: before != null && t === before, out: before != null && t === 7 });
+    S.hist = S.hist.slice(0, 16);
+    if (before != null && t === 7) S.shooterRolls = 0; else S.shooterRolls++;
+    lockedIn = snapshot();
+    coachView = { kind: 'roll', res, d: [v1, v2], before, net, won, lost: lostSum };
+    quiz = R.quiz === 'on' ? makeQuiz(res, before) : null;
+    save();
+    renderChips(); renderMeters(); renderHistory(); renderCoach();
+    await wait(1100);
+    hideCall();
+    await returnDice();
+    busy = false;
+    if (!quiz) setMessage(S.point ? `The point is ${S.point}. Place your bets.` : 'Coming out! Place your bets.', '');
+    renderControls(); renderCoach();
+  }
+  function record(c) {
+    const g = c.g;
+    stats.dec++;
+    if (g.grade !== 'costly') { stats.sound++; stats.streak++; stats.best = Math.max(stats.best, stats.streak); }
+    else {
+      stats.streak = 0;
+      const m0 = stats.mistakes[0];
+      if (m0 && m0.key === c.key && m0.total === c.total) m0.n = (m0.n || 1) + 1;
+      else stats.mistakes.unshift({ key: c.key, total: c.total, edge: g.edge, better: betterText(c.key, c.total, g), n: 1 });
+      stats.mistakes = stats.mistakes.slice(0, 8);
+    }
+    stats.wager[g.grade] += c.added;
+    stats.wagerSum += c.added; stats.edgeSum += c.added * g.edge;
+  }
+  function setMessage(txt, tone) { const m = $('#message'); m.textContent = txt; m.className = 'message' + (tone ? ' ' + tone : ''); }
+  function showCall(call, tone, v1, v2) {
+    const c = $('#callout');
+    c.querySelector('b').textContent = call.big;
+    c.querySelector('small').textContent = `${v1} + ${v2} = ${v1 + v2}`;
+    c.className = 'callout show' + (tone ? ' ' + tone : '');
+    c.hidden = false;
+  }
+  function hideCall() { const c = $('#callout'); c.classList.remove('show'); c.classList.add('hide'); setTimeout(() => { c.hidden = true; }, 360); }
+
+  // ---------- payout quiz ----------
+  function makeQuiz(res, point) {
+    const cands = res.events.filter((e) => e.type === 'win' && (e.key.startsWith('place') || e.part === 'odds' || e.key.startsWith('hard') || (e.key === 'field' && (res.total === 2 || res.total === 12)) || Craps.PROPS[e.key] || e.key.startsWith('hop') || Craps.LUCKY[e.key]));
+    if (!cands.length) return null;
+    const e = cands[rand(cands.length)];
+    const n = e.part === 'odds' ? (e.key === 'pass' || e.key === 'dp' ? point : Craps.num(e.key)) : Craps.num(e.key) || res.total;
+    const label = e.part === 'odds' ? nm('odds:' + e.key) : nm(e.key);
+    const right = e.win;
+    const wrong = new Set();
+    const s = e.stake;
+    const ratios = [[7, 6], [7, 5], [9, 5], [6, 5], [3, 2], [2, 1], [1, 1], [5, 6], [2, 3], [1, 2], [9, 1], [7, 1]];
+    wrong.add(s);
+    ratios.forEach((r) => wrong.add(Math.floor(s * r[0] / r[1])));
+    wrong.add(Math.round(s * 1.5)); wrong.add(right + 1); wrong.add(Math.max(1, right - 1)); wrong.add(right + s);
+    wrong.delete(right);
+    const pool = [...wrong].filter((x) => x > 0).sort((a, b) => Math.abs(a - right) - Math.abs(b - right)).slice(0, 5);
+    const pick = [];
+    while (pick.length < 3 && pool.length) pick.push(pool.splice(rand(pool.length), 1)[0]);
+    const all = [right, ...pick].sort((a, b) => a - b);
+    return { label, stake: s, right, all, done: false, chose: null, how: payHow(e, n) };
+  }
+  function payHow(e, n) {
+    if (e.part === 'odds') {
+      const lay = e.key === 'dp' || e.key.startsWith('dc');
+      const r = lay ? Craps.LAY[n] : Craps.TAKE[n];
+      return `${lay ? 'Lay' : 'Take'} odds on the ${n} pay ${r[0]} to ${r[1]}: ${money(e.stake)} ÷ ${r[1]} × ${r[0]} = ${money(e.win)}${(e.stake * r[0]) % r[1] ? ' (rounded down)' : ''}.`;
+    }
+    if (e.key.startsWith('place')) { const r = Craps.PLACE[n]; return `Place ${n} pays ${r[0]} to ${r[1]}: ${money(e.stake)} ÷ ${r[1]} × ${r[0]} = ${money(e.win)}${(e.stake * r[0]) % r[1] ? ' (rounded down)' : ''}.`; }
+    if (e.key.startsWith('hard')) return `Hard ${n} pays ${n === 6 || n === 8 ? 9 : 7} to 1: ${money(e.stake)} × ${n === 6 || n === 8 ? 9 : 7} = ${money(e.win)}.`;
+    if (e.key === 'field') return `The field pays ${e.win / e.stake} to 1 on that number: ${money(e.stake)} × ${e.win / e.stake} = ${money(e.win)}.`;
+    if (e.key.startsWith('hop')) { const m = e.key[3] === e.key[4] ? 30 : 15; return `${nm(e.key)} pays ${m} to 1: ${money(e.stake)} × ${m} = ${money(e.win)}.`; }
+    if (Craps.LUCKY[e.key]) { const m = Craps.LUCKY[e.key].pays; return `${nm(e.key)} pays ${m} to 1: ${money(e.stake)} × ${m} = ${money(e.win)}.`; }
+    const r = Craps.PROPS[e.key]; return `${nm(e.key)} pays ${r[0]} to 1: ${money(e.stake)} × ${r[0]} = ${money(e.win)}.`;
+  }
+  function answerQuiz(v) {
+    if (!quiz || quiz.done) return;
+    quiz.done = true; quiz.chose = v;
+    if (v !== null) { stats.quiz++; if (v === quiz.right) stats.quizOk++; }
+    save();
+    setMessage(S.point ? `The point is ${S.point}. Place your bets.` : 'Coming out! Place your bets.', '');
+    renderCoach(); renderControls(); renderStats();
+  }
+
+  // ---------- coach text ----------
+  function why(key, total, g) {
+    const n = g.base;
+    if (key.startsWith('odds:')) {
+      const b = key.slice(5), lay = b === 'dp' || b.startsWith('dc');
+      const r = lay ? Craps.LAY[n] : Craps.TAKE[n];
+      return lay ? `Lay odds pay true odds (${r[0]} to ${r[1]} on the ${n}), so the house has no edge on them. You risk more to win less because you're already the favorite: a 7 comes before the ${n} ${Math.round((1 - Craps.pWin(n)) * 100)}% of the time.`
+        : `Odds pay true odds (${r[0]} to ${r[1]} on the ${n}), so the house has no edge on them. This is the best bet in the casino. The more odds behind your line bet, the lower the edge on your total action.`;
+    }
+    if (key === 'pass') return 'The pass line is the foundation of craps: 1.41% edge, and once a point is set it unlocks free odds.';
+    if (key === 'dp') return "Don't pass has a slightly lower edge (1.36%) than the pass line. You're betting against the shooter, so the 12 pushes instead of winning, which is where the house gets its edge.";
+    if (key === 'come') return "A come bet is a fresh pass line bet in the middle of a hand. 7 or 11 wins now, 2, 3 or 12 loses, and any other number becomes this bet's own point. Then you can back it with odds.";
+    if (key === 'dc') return "Don't come is a fresh don't pass bet mid-hand: 2 or 3 wins, 12 pushes, 7 or 11 loses, and any other number becomes its own point, which a 7 then beats.";
+    if (key.startsWith('place')) {
+      if (n === 6 || n === 8) return `Place ${n} pays 7 to 6 for a 1.52% edge, the cheapest bet after the line bets and odds. It wins ${Craps.WAYS[n]} ways and loses to the 6 ways to roll 7.`;
+      if (n === 5 || n === 9) return `Place ${n} pays 7 to 5 for a 4.00% edge. That's fair, but a come bet that lands on the ${n} and gets odds costs you far less.`;
+      return `Place ${n} pays 9 to 5 for a 6.67% edge. The ${n} only rolls 3 ways against six 7s, and the payout falls short of the true 2 to 1.`;
+    }
+    if (key === 'field') return +R.field12 === 3 ? 'The field looks great with seven numbers, but 5, 6, 7 and 8 come 20 of 36 rolls. With the triple 12, the edge is 2.78% per roll.' : 'The field looks great with seven numbers, but 5, 6, 7 and 8 come 20 of 36 rolls. With only a double 12, the edge is 5.56% per roll. Look for tables that pay triple.';
+    if (key.startsWith('big')) return `Big ${n} pays even money on a bet that wins 5 ways and loses 6. Place the ${n} instead and the same money pays 7 to 6: 1.52% instead of 9.09%.`;
+    if (key.startsWith('hop')) return key[3] === key[4]
+      ? `Hop ${key[3]}-${key[4]} wins only if both dice show ${key[3]}, 1 way out of 36. It pays 30 to 1 against true odds of 35 to 1: 13.89% edge, one roll.`
+      : `Hop ${key[3]}-${key[4]} wins on that exact pair (${key[3]}-${key[4]} or ${key[4]}-${key[3]}), 2 ways out of 36. It pays 15 to 1 against true odds of 17 to 1: 11.11% edge, one roll.`;
+    if (Craps.LUCKY[key]) return key === 'lrall'
+      ? 'Lucky Roller all needs every number from 2 to 12 except 7 to roll before the next 7. That happens about 1 time in 190, and it pays 175 to 1: a 7.46% edge. A fun long shot, so keep it small.'
+      : `Lucky Roller ${key === 'lrlow' ? 'low needs 2, 3, 4, 5 and 6' : 'high needs 8, 9, 10, 11 and 12'} to roll before the next 7. That happens about 1 time in 38, and it pays 34 to 1: a 7.76% edge. A fun long shot, so keep it small.`;
+    if (key.startsWith('hard')) return n === 6 || n === 8 ? `Hard ${n} (${n / 2}-${n / 2}) pays 9 to 1, but true odds are 10 to 1: it wins 1 way and loses 10 (the four easy ${n}s and six 7s). 9.09% edge.` : `Hard ${n} pays 7 to 1, but true odds are 8 to 1: it wins 1 way and loses 8 (two easy ${n}s and six 7s). 11.11% edge.`;
+    return {
+      any7: 'Any seven pays 4 to 1 on a 5 to 1 shot. At 16.67% it is the worst bet on the table.',
+      anycraps: 'Any craps pays 7 to 1 on an 8 to 1 shot (4 ways out of 36): 11.11% edge, one roll. Some players use it to hedge a pass line on the come-out, which only adds cost.',
+      two: 'Aces pays 30 to 1, but the true odds are 35 to 1: 13.89% edge, one roll.',
+      twelve: 'Twelve pays 30 to 1, but the true odds are 35 to 1: 13.89% edge, one roll.',
+      three: 'Ace-deuce pays 15 to 1, but the true odds are 17 to 1: 11.11% edge, one roll.',
+      yo: 'Yo pays 15 to 1, but the true odds are 17 to 1: 11.11% edge, one roll.'
+    }[key];
+  }
+  function betterText(key, total, g) {
+    if (g.fix && g.fix !== total) return `Make it ${money(g.fix)} so it pays in full`;
+    if (key.startsWith('big')) return `Place the ${g.base} in $6 units (1.52%)`;
+    if (key === 'place4' || key === 'place10' || key === 'place5' || key === 'place9') return 'Come bet with odds instead';
+    if (key === 'field') return 'Field at a triple-12 table, or skip it';
+    if (Craps.LUCKY[key]) return 'Keep side bets to a chip, or skip them';
+    return 'Pass or come with odds instead';
+  }
+  function unitNote(key, total, g) {
+    if (!g.fix || g.fix === total) return '';
+    const n = g.base;
+    if (key.startsWith('place')) {
+      const r = Craps.PLACE[n], got = Craps.pay(total, r), full = total * r[0] / r[1];
+      return `At ${money(total)} this pays ${money(got)} instead of ${money(+full.toFixed(2))}, because dealers round down. That pushes the edge to ${pct(g.eff)}. Bet in ${money(n === 6 || n === 8 ? 6 : 5)} units: ${money(g.fix)} pays ${money(Craps.pay(g.fix, r))}.`;
+    }
+    const b = key.slice(5), lay = b === 'dp' || b.startsWith('dc');
+    const r = lay ? Craps.LAY[n] : Craps.TAKE[n];
+    const got = Craps.pay(total, r);
+    return `At ${money(total)} these odds pay ${money(got)} instead of ${money(+(total * r[0] / r[1]).toFixed(2))}, because dealers round down. Use multiples of ${money(r[1])} on the ${n}, like ${money(g.fix)}.`;
+  }
+  function combinedLineEdge(base) {
+    const b = S.bets[base];
+    if (!b || !b.odds) return null;
+    const e = base === 'pass' || base.startsWith('come') ? 1.414 : 1.364;
+    return (e * b.amt) / (b.amt + b.odds);
+  }
+
+  function renderCoach() {
+    const el = $('#coachNow');
+    const v = coachView;
+    let h = '<h2>Coach</h2>';
+    if (quiz && v.kind === 'roll') h += quizHtml();
+    if (v.kind === 'intro') {
+      h += `<div class="sit">${S.point ? `The point is <em>${S.point}</em>` : 'The shooter is <em>coming out</em>'}</div>
+        <p class="reason">Pick a chip, tap a spot on the layout to bet, then roll. The coach grades every bet by its house edge and checks that it's sized to pay in full.</p>
+        <p class="subtle">Tap the pass line again after a point is set to add odds. Tap a come bet's chip on a number to back it with odds. Use Take down to pull bets off.</p>`;
+    } else if (v.kind === 'tip') {
+      const g = v.g;
+      const note = unitNote(v.key, v.total, g);
+      const comb = v.key.startsWith('odds:') ? combinedLineEdge(v.key.slice(5)) : null;
+      const max = v.key.startsWith('odds:') ? Craps.maxOdds(v.key, S, opts()) : 0;
+      h += `<div class="step">${v.key.startsWith('odds:') ? 'Odds' : 'Bet'} placed</div>
+        <div class="sit">${nm(v.key)} · <em>${money(v.total)}</em> <span class="badge ${g.grade}">${GRADE[g.grade]}</span></div>
+        <div class="evline"><span>Pays</span>${v.key.startsWith('odds:') ? oddsPays(v.key, g.base) : Craps.info(v.key, opts()).pays}<span>House edge</span><b class="${g.edge < .005 ? 'zero' : g.grade === 'smart' ? 'pos' : 'neg'}">${pct(g.edge)}</b></div>
+        <p class="reason">${why(v.key, v.total, g)}</p>
+        ${note ? `<div class="fb mid"><strong>Size it to pay in full</strong><span>${note}</span><div class="fb-actions"><button class="mini go" data-fix="${v.key}" data-to="${g.fix}">Make it ${money(g.fix)}</button></div></div>` : ''}
+        ${comb != null ? `<p class="subtle">Your ${v.key === 'odds:pass' || v.key === 'odds:dp' ? 'line bet' : 'come bet'} plus odds now carries a combined edge of ${pct(comb)}.${amountOn(v.key) < max ? ` The table allows up to ${money(max)} in odds here.` : ' That is the table max.'}</p>` : ''}
+        ${g.grade === 'costly' && !note ? `<div class="fb no"><strong>Better: ${betterText(v.key, v.total, g)}</strong></div>` : ''}`;
+    } else if (v.kind === 'stop') {
+      const g = v.g;
+      const alt = altFor(v.key, v.amt);
+      h += `<div class="fb stop"><strong>Hold on: ${nm(v.key)} costs ${pct(g.std)}</strong><span>${why(v.key, v.amt, g)}</span>
+        <div class="fb-actions">${alt ? `<button class="mini go" data-alt="${alt.key}" data-amt="${alt.amt}">${alt.label}</button>` : ''}<button class="mini" data-force="1">Bet it anyway</button><button class="mini" data-cancel="1">Cancel</button></div></div>`;
+    } else if (v.kind === 'units') {
+      h += `<div class="fb stop"><strong>These bets won't pay in full</strong><ul class="rlist">${v.fixes.map((f) => `<li><span>${nm(f.key)} ${money(f.total)}</span><span class="amt">→ ${money(f.g.fix)}</span><span class="math">${unitNote(f.key, f.total, f.g)}</span></li>`).join('')}</ul>
+        <div class="fb-actions"><button class="mini go" data-fixall="1">Fix and roll</button><button class="mini" data-rollanyway="1">Roll anyway</button></div></div>`;
+    } else if (v.kind === 'blocked') {
+      h += `<div class="fb tip"><strong>Not right now</strong><span>${v.why}</span></div>`;
+    } else if (v.kind === 'down') {
+      h += `<div class="sit">Took down ${nm(v.key)} · <em>${money(v.amt)}</em></div>${v.darkNote ? `<p class="reason">Once a point is set, a don't bet is the favorite: the 7 beats the ${v.key === 'dp' ? S.point : Craps.num(v.key)} more often. The casino lets you take it down because doing so gives up your edge. It's better left up.</p>` : '<p class="subtle">Back in your rack.</p>'}`;
+    } else if (v.kind === 'undo') {
+      h += `<div class="sit">Undid ${nm(v.key)} · <em>${money(v.amt)}</em></div><p class="subtle">Back in your rack.</p>`;
+    } else if (v.kind === 'roll') {
+      const t = v.d[0] + v.d[1];
+      const res = v.res;
+      const rows = res.events.map((e) => {
+        const label = e.part === 'odds' ? nm('odds:' + e.key) : nm(e.key);
+        if (e.type === 'win') return `<li><span>${label}</span><span class="amt pos">+${money(e.win)}</span><span class="math">${winMath(e, v.before, t)}</span></li>`;
+        if (e.type === 'lose') return `<li><span>${label}</span><span class="amt neg">−${money(e.stake)}</span></li>`;
+        if (e.type === 'push') return `<li><span>${label}</span><span class="amt zero">push</span><span class="math">Bar 12: a 12 ties the don't side.</span></li>`;
+        if (e.type === 'return') return `<li><span>${label}</span><span class="amt zero">returned</span><span class="math">Come-bet odds are off on the come-out, so they come back to you.</span></li>`;
+        if (e.type === 'move') return `<li><span>${label} moves to the ${t}</span><span class="amt">${money(e.stake)}</span><span class="math">${e.key === 'come' ? `It wins if the ${t} rolls before a 7. Tap its chip to add odds.` : `It wins if a 7 rolls before the ${t}. Tap its chip to lay odds.`}</span></li>`;
+        return '';
+      }).join('');
+      const offNote = v.before == null && Object.keys(S.bets).some((k) => k.startsWith('place') || k.startsWith('hard')) && NUMS.concat([7]).includes(t)
+        ? '<p class="subtle">Place bets and hardways were off on the come-out, so this roll did not touch them.</p>' : '';
+      h += `<div class="step">Roll ${stats.rolls}</div>
+        <div class="sit"><span class="dicepair">${dieSvg(v.d[0])}${dieSvg(v.d[1])}</span>${res.call.line}</div>
+        ${rows ? `<ul class="rlist">${rows}</ul>` : '<p class="subtle">No decision for your bets this roll.</p>'}
+        ${offNote}
+        ${luckyNote()}
+        <div class="evline"><span>This roll</span><b class="${v.net > 0 ? 'pos' : v.net < 0 ? 'neg' : 'zero'}">${signed(v.net)}</b><span>Session</span><b class="${stats.net > 0 ? 'pos' : stats.net < 0 ? 'neg' : 'zero'}">${signed(stats.net)}</b></div>`;
+    }
+    el.innerHTML = h;
+    renderNext();
+  }
+  function luckyNote() {
+    const ks = Object.keys(S.bets).filter((k) => Craps.LUCKY[k]);
+    if (!ks.length) return '';
+    return ks.map((k) => { const need = Craps.LUCKY[k].nums.filter((x) => !S.hits.includes(x)); return `<p class="subtle">${nm(k)} still needs ${need.join(', ')} before a 7.</p>`; }).join('');
+  }
+  function quizHtml() {
+    const q = quiz;
+    const btn = (x) => `<button class="mini${q.done && x === q.right ? ' right' : ''}${q.done && x === q.chose && x !== q.right ? ' wrong' : ''}" data-quiz="${x}" ${q.done ? 'disabled' : ''}>${money(x)}</button>`;
+    return `<div class="fb tip"><strong>Dealer check</strong><span>Your ${money(q.stake)} ${q.label} won. What does it pay?</span>
+      <div class="quizopts">${q.all.map(btn).join('')}</div>
+      ${q.done ? `<span class="${q.chose === q.right ? 'pos' : q.chose === null ? 'subtle' : 'neg'}">${q.chose === q.right ? 'Right.' : q.chose === null ? 'Skipped.' : 'Not quite.'} ${q.how}</span>` : '<div class="fb-actions"><button class="mini" data-quiz="skip">Skip</button></div>'}</div>`;
+  }
+  function oddsPays(key, n) { const b = key.slice(5), lay = b === 'dp' || b.startsWith('dc'); const r = lay ? Craps.LAY[n] : Craps.TAKE[n]; return `${r[0]} to ${r[1]}`; }
+  function winMath(e, point, t) {
+    const n = e.part === 'odds' ? (e.key === 'pass' || e.key === 'dp' ? point : Craps.num(e.key)) : Craps.num(e.key) || t;
+    if (e.part === 'odds' || e.key.startsWith('place') || e.key.startsWith('hard') || Craps.PROPS[e.key] || e.key.startsWith('hop') || Craps.LUCKY[e.key] || e.key === 'field') return payHow(e, n);
+    return 'Even money.';
+  }
+  function altFor(key, amt) {
+    if (key.startsWith('big')) { const n = Craps.num(key), a = Math.max(6, Math.round(amt / 6) * 6); return { key: 'place' + n, amt: a, label: `Place the ${n} for ${money(a)}` }; }
+    if ((key === 'place4' || key === 'place10') && S.point != null) return { key: 'come', amt: unit, label: `Come bet ${money(unit)} instead` };
+    return null;
+  }
+
+  // What to do next, as tappable suggestions.
+  function suggestions() {
+    const out = [];
+    const on = S.point != null;
+    const o = opts();
+    const fillOdds = (key) => {
+      const max = Craps.maxOdds(key, S, o), have = amountOn(key);
+      if (have >= max) return 0;
+      const n = Craps.oddsBase(key, S), b = key.slice(5), lay = b === 'dp' || b.startsWith('dc');
+      const u = (lay ? Craps.LAY[n] : Craps.TAKE[n])[1];
+      const add = Math.floor((max - have) / u) * u;
+      return Math.min(add, Math.floor(rack / u) * u);
+    };
+    if (!on) {
+      if (!S.bets.pass && !S.bets.dp) {
+        out.push({ text: 'Bet the pass line', sub: 'Wins on 7 or 11 now, then on the point. 1.41% edge.', key: 'pass', amt: unit, label: `Pass ${money(unit)}` });
+        out.push({ text: 'Or bet the dark side', sub: "Don't pass: 1.36%, but you root against the table.", key: 'dp', amt: unit, label: `Don't pass ${money(unit)}` });
+      } else {
+        out.push({ text: 'Ready to come out', sub: S.bets.pass ? 'A 7 or 11 wins, 2, 3 or 12 loses. 8 ways to win now against 4 to lose.' : "2 or 3 wins, 7 or 11 loses, 12 pushes.", roll: true });
+      }
+    } else {
+      for (const base of ['pass', 'dp'].concat(NUMS.map((n) => 'come' + n), NUMS.map((n) => 'dc' + n))) {
+        if (!S.bets[base]) continue;
+        const key = 'odds:' + base, add = fillOdds(key);
+        if (add > 0) {
+          const n = Craps.oddsBase(key, S), lay = base === 'dp' || base.startsWith('dc');
+          out.push({ text: `${lay ? 'Lay' : 'Take'} odds on ${base === 'pass' ? 'your pass line' : base === 'dp' ? "your don't pass" : nm(base).toLowerCase()}`, sub: `Zero house edge. Up to ${money(Craps.maxOdds(key, S, o))} on the ${n}.`, key, amt: add, label: `Add ${money(add)}` });
+        }
+      }
+      const comes = Object.keys(S.bets).filter((k) => /^come\d/.test(k)).length + (S.bets.come ? 1 : 0);
+      if (S.bets.pass && comes < 2 && !S.bets.come) out.push({ text: 'Add a come bet', sub: 'Works like a new pass line bet; then back it with odds.', key: 'come', amt: unit, label: `Come ${money(unit)}` });
+      if (S.bets.dp && !S.bets.dc && Object.keys(S.bets).filter((k) => /^dc\d/.test(k)).length < 2) out.push({ text: "Add a don't come bet", sub: "A new don't pass bet mid-hand.", key: 'dc', amt: unit, label: `Don't come ${money(unit)}` });
+      if (!S.bets.pass && !S.bets.dp && !S.bets.place6 && !S.bets.place8 && S.point !== 6 && S.point !== 8) {
+        const a = Math.max(6, Math.round(unit / 6) * 6);
+        out.push({ text: 'Place the 6 and 8', sub: `In ${money(6)} units they pay 7 to 6, 1.52% edge.`, key: 'place6', amt: a, label: `Place 6 ${money(a)}`, also: 'place8' });
+      }
+    }
+    return out;
+  }
+  function renderNext() {
+    const el = $('#coachNext');
+    const n = S.point;
+    const sg = suggestions();
+    let h = '<h2>Your next move</h2>';
+    if (n) h += `<p class="subtle">The ${n} comes ${Craps.WAYS[n]} ways, the 7 comes 6. The point repeats before a 7 about ${Math.round(Craps.pWin(n) * 100)}% of the time.</p>`;
+    h += `<div class="nexts">${sg.map((s, i) => `<div class="nx"><p>${s.text}<small>${s.sub}</small></p>${s.roll ? '' : `<button class="mini go" data-sg="${i}" ${busy || (quiz && !quiz.done) ? 'disabled' : ''}>${s.label}</button>`}</div>`).join('') || '<p class="subtle">You have a solid spread working. Roll the dice.</p>'}</div>`;
+    el.innerHTML = h;
+    el._sg = sg;
+  }
+
+  // ---------- stats, meters, history, controls ----------
+  function renderMeters() {
+    const sound = stats.dec ? Math.round((stats.sound / stats.dec) * 100) + '%' : '–';
+    $('#meters').innerHTML = `<div class="meter"><small>Rack</small><b>${money(rack)}</b></div><div class="meter"><small>On table</small><b>${money(onTable())}</b></div><div class="meter"><small>Sound bets</small><b>${sound}</b></div><div class="meter"><small>Session</small><b class="${stats.net > 0 ? 'pos' : stats.net < 0 ? 'neg' : ''}">${signed(stats.net)}</b></div>`;
+    renderStats();
+  }
+  function renderStats() {
+    const avg = stats.wagerSum ? stats.edgeSum / stats.wagerSum : 0;
+    const tot = stats.wagerSum || 1;
+    const row = (k, label) => { const p = stats.wager[k] / tot; return `<div class="catrow"><span>${label}</span><div class="bar"><i class="${k}" style="width:${stats.wagerSum ? p * 100 : 0}%"></i></div><span>${stats.wagerSum ? Math.round(p * 100) + '% · ' + money(stats.wager[k]) : '–'}</span></div>`; };
+    $('#coachStats').innerHTML = `<h2>Your session</h2>
+      <div class="stats">
+        <div class="stat"><b>${stats.dec ? Math.round(stats.sound / stats.dec * 100) + '%' : '–'}</b><small>Sound bets</small></div>
+        <div class="stat"><b>${stats.wagerSum ? pct(avg) : '–'}</b><small>Avg edge you face</small></div>
+        <div class="stat"><b>${stats.streak}</b><small>Streak · best ${stats.best}</small></div>
+        <div class="stat"><b>${stats.rolls}</b><small>Rolls</small></div>
+        <div class="stat"><b>${stats.dec}</b><small>Bets graded</small></div>
+        <div class="stat"><b>${stats.quiz ? stats.quizOk + '/' + stats.quiz : '–'}</b><small>Payout quiz</small></div>
+      </div>
+      <div class="cats">${row('smart', 'Smart money')}${row('fair', 'Fair money')}${row('costly', 'Costly money')}</div>
+      <p class="subtle">Bets are graded when the dice fly. Smart is 1.52% or less, fair is up to 4%, costly is more.</p>`;
+    $('#coachMistakes').innerHTML = `<h2>Costly bets to fix</h2>${stats.mistakes.length ? `<ul class="mistakes">${stats.mistakes.map((m) => `<li><b>${nm(m.key)} ${money(m.total)} · ${pct(m.edge)}${m.n > 1 ? ` <span>× ${m.n} rolls</span>` : ''}</b><span>${m.better}</span></li>`).join('')}</ul>` : '<p class="subtle">None yet. Costly bets you roll with show up here.</p>'}`;
+  }
+  function renderHistory() {
+    $('#history').innerHTML = S.hist.length ? '<span>Last rolls</span>' + S.hist.slice(0, 12).map((r) => `<span class="r${r.t === 7 ? ' seven' : ''}${r.pt ? ' pt' : ''}${r.made ? ' made' : ''}" title="${r.d[0]}-${r.d[1]}${r.pt ? ', point set' : ''}${r.made ? ', point made' : ''}${r.out ? ', seven out' : ''}">${r.t}</span>`).join('') : '<span>No rolls yet</span>';
+  }
+  function renderControls() {
+    const lock = busy || (quiz && !quiz.done);
+    $('#controls').innerHTML = `
+      <div class="betrow" role="group" aria-label="Chip value">${UNITS.map((u, i) => `<button class="chip${u[2] ? ' light' : ''}" style="--cc:${u[1]}" data-unit="${u[0]}" aria-pressed="${unit === u[0]}" aria-label="$${u[0]} chip, key ${i + 1}">$${u[0]}</button>`).join('')}</div>
+      <div class="actions">
+        <button class="act primary" id="rollBtn" ${lock ? 'disabled' : ''}>Roll the dice <kbd>Space</kbd></button>
+        <button class="act" id="undoBtn" ${busy || !undo.length ? 'disabled' : ''}>Undo <kbd>Z</kbd></button>
+        <button class="act" id="downBtn" aria-pressed="${takedown}" ${busy ? 'disabled' : ''}>Take down <kbd>T</kbd></button>
+      </div>
+      <p class="hintline">${takedown ? 'Take down is on: tap a bet to return it to your rack. Contract bets (pass line after the point, come bets on numbers) must stay.' : S.point ? 'Tap the pass line to add odds. Tap a come bet’s chip on a number to back it with odds.' : 'Tap a spot to bet the selected chip. Keys 1 to 4 pick a chip.'}</p>`;
+    $('#lay').classList.toggle('takedown', takedown);
+  }
+
+  // ---------- reference ----------
+  function renderRef() {
+    const f3 = +R.field12 === 3;
+    const rows = [
+      ['odds', 'Odds behind pass or come', '2:1 · 3:2 · 6:5', 0],
+      ['lay', "Lay odds behind don't", '1:2 · 2:3 · 5:6', 0],
+      ['dp', "Don't pass · don't come", '1 to 1', 1.36],
+      ['pass', 'Pass line · come', '1 to 1', 1.41],
+      ['place68', 'Place 6 or 8', '7 to 6', 1.52],
+      ['field', `Field (12 pays ${f3 ? 'triple' : 'double'})`, '1 to 1, 2x/' + (f3 ? '3x' : '2x'), f3 ? 2.78 : 5.56],
+      ['place59', 'Place 5 or 9', '7 to 5', 4.0],
+      ['place410', 'Place 4 or 10', '9 to 5', 6.67],
+      ['luckyall', 'Lucky Roller all', '175 to 1', 7.46],
+      ['lucky', 'Lucky Roller low or high', '34 to 1', 7.76],
+      ['big', 'Big 6 or Big 8', '1 to 1', 9.09],
+      ['hard68', 'Hard 6 or hard 8', '9 to 1', 9.09],
+      ['hard410', 'Hard 4 or hard 10', '7 to 1', 11.11],
+      ['anycraps', 'Any craps', '7 to 1', 11.11],
+      ['threeyo', '3 or 11 (yo)', '15 to 1', 11.11],
+      ['hopeasy', 'Easy hop (like 2-4)', '15 to 1', 11.11],
+      ['twotwelve', '2 or 12', '30 to 1', 13.89],
+      ['hophard', 'Hard hop (like 3-3)', '30 to 1', 13.89],
+      ['any7', 'Any seven', '4 to 1', 16.67]
+    ];
+    const keyRow = (k) => {
+      if (!k) return null;
+      const b = k.startsWith('odds:') ? k.slice(5) : null;
+      if (b) return b === 'dp' || b.startsWith('dc') ? 'lay' : 'odds';
+      if (k === 'dp' || k === 'dc') return 'dp';
+      if (k === 'pass' || k === 'come') return 'pass';
+      const n = Craps.num(k);
+      if (k.startsWith('place')) return n === 6 || n === 8 ? 'place68' : n === 5 || n === 9 ? 'place59' : 'place410';
+      if (k.startsWith('big')) return 'big';
+      if (k.startsWith('hard')) return n === 6 || n === 8 ? 'hard68' : 'hard410';
+      if (k === 'three' || k === 'yo') return 'threeyo';
+      if (k === 'two' || k === 'twelve') return 'twotwelve';
+      if (k.startsWith('hop')) return k[3] === k[4] ? 'hophard' : 'hopeasy';
+      if (k === 'lrall') return 'luckyall';
+      if (Craps.LUCKY[k]) return 'lucky';
+      return k;
+    };
+    const now = keyRow(lastRef);
+    $('#refBets').innerHTML = rows.map((r) => { const g = r[3] <= 1.6 ? 'smart' : r[3] <= 4.01 ? 'fair' : 'costly'; return `<tr class="${now === r[0] ? 'now' : ''}"><td>${r[1]}</td><td class="muted">${r[2]}</td><td class="num">${pct(r[3])}</td><td><span class="badge ${g}">${GRADE[g]}</span></td></tr>`; }).join('');
+    const lim = Craps.ODDS_LIMITS[R.odds];
+    const expOdds = NUMS.reduce((a, n) => a + (Craps.WAYS[n] / 36) * lim(n), 0);
+    const comb = 1.414 / (1 + expOdds);
+    const oddsTxt = { '2x': '2x', '345': '3x on the 4 and 10, 4x on the 5 and 9, 5x on the 6 and 8', '5x': '5x', '10x': '10x' }[R.odds];
+    $('#refPlan').innerHTML = `
+      <li><b>Pass line on the come-out.</b> Or don't pass if you like the dark side; the math is nearly identical.</li>
+      <li><b>Take full odds when the point is set.</b> This table allows ${oddsTxt}. Full odds cut the edge on your pass line plus odds from 1.41% to about ${pct(comb)}.</li>
+      <li><b>Add one or two come bets</b> and back each with odds once it moves to a number.</li>
+      <li><b>If you want more action, place the 6 and 8</b> in $6 units. Skip place 4 and 10.</li>
+      <li><b>Leave the center of the table alone.</b> Hardways, one-roll bets and hops cost 9% to 17%, and Lucky Roller about 7.5%.</li>
+      <li><b>Size bets so they pay cleanly.</b> Dealers round down, and the lost change adds to the edge.</li>`;
+    $('#refUnits').innerHTML = [
+      ['Place 6 or 8', 'Multiples of $6', '$12 pays $14'], ['Place 5, 9, 4 or 10', 'Multiples of $5', '$10 on the 5 pays $14'],
+      ['Odds on 5 or 9', 'Even amounts', '$15 would pay $22, not $22.50'], ['Odds on 6 or 8', 'Multiples of $5', '$25 pays $30'],
+      ['Lay 5 or 9', 'Multiples of $3', '$30 wins $20'], ['Lay 6 or 8', 'Multiples of $6', '$30 wins $25']
+    ].map((r) => `<tr><td>${r[0]}<br><span class="muted" style="font-size:.8rem">${r[2]}</span></td><td>${r[1]}</td></tr>`).join('');
+    const combos = { 2: '1-1', 3: '1-2', 4: '1-3 · 2-2', 5: '1-4 · 2-3', 6: '1-5 · 2-4 · 3-3', 7: '1-6 · 2-5 · 3-4', 8: '2-6 · 3-5 · 4-4', 9: '3-6 · 4-5', 10: '4-6 · 5-5', 11: '5-6', 12: '6-6' };
+    $('#refDice').innerHTML = '<tr><td class="muted">Roll</td><td class="muted">Ways</td><td class="muted">Before a 7</td></tr>' + Object.keys(Craps.WAYS).map((t) => {
+      t = +t; const w = Craps.WAYS[t];
+      return `<tr class="${S.point === t ? 'now' : ''}"><td><b>${t}</b> <span class="muted" style="font-size:.78rem">${combos[t]}</span></td><td class="num">${w} / 36</td><td class="num">${NUMS.includes(t) ? Math.round(Craps.pWin(t) * 100) + '%' : t === 7 ? '–' : 'one roll'}</td></tr>`;
+    }).join('');
+  }
+
+  // ---------- events ----------
+  function bind() {
+    $('#lay').addEventListener('click', (e) => {
+      const chip = e.target.closest('.chip-g.tap');
+      if (chip && !takedown) { const k = chip.dataset.bet; if (!busy && !(quiz && !quiz.done)) addBet('odds:' + k, unit); return; }
+      if (chip && takedown) { takeDown(chip.dataset.bet); return; }
+      const g = e.target.closest('.spotg');
+      if (g) tapSpot(g.dataset.bet);
+    });
+    $('#lay').addEventListener('keydown', (e) => {
+      const g = e.target.closest('.spotg');
+      if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); tapSpot(g.dataset.bet); }
+    });
+    $('#controls').addEventListener('click', (e) => {
+      const c = e.target.closest('[data-unit]');
+      if (c) { unit = +c.dataset.unit; save(); renderControls(); renderNext(); return; }
+      if (e.target.closest('#rollBtn')) roll();
+      if (e.target.closest('#undoBtn')) undoLast();
+      if (e.target.closest('#downBtn')) { takedown = !takedown; renderControls(); }
+    });
+    $('#coachNow').addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.quiz) { answerQuiz(b.dataset.quiz === 'skip' ? null : +b.dataset.quiz); return; }
+      if (b.dataset.force && pending) { addBet(pending.key, pending.amt, true); return; }
+      if (b.dataset.cancel) { pending = null; coachView = { kind: 'intro' }; renderCoach(); return; }
+      if (b.dataset.alt) { pending = null; addBet(b.dataset.alt, +b.dataset.amt, true); return; }
+      if (b.dataset.fix) { fixTo(b.dataset.fix, +b.dataset.to); const g = Craps.grade(b.dataset.fix, amountOn(b.dataset.fix), S, opts()); coachView = { kind: 'tip', key: b.dataset.fix, total: amountOn(b.dataset.fix), g }; renderAll(); return; }
+      if (b.dataset.fixall) { for (const f of coachView.fixes) fixTo(f.key, f.g.fix); renderAll(); roll(); return; }
+      if (b.dataset.rollanyway) { roll(true); return; }
+    });
+    $('#coachNext').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-sg]');
+      if (!b) return;
+      const s = $('#coachNext')._sg[+b.dataset.sg];
+      if (!s) return;
+      if (addBet(s.key, s.amt, true) && s.also) addBet(s.also, s.amt, true);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target;
+      if (t.closest && t.closest('select, input, textarea')) return;
+      const onBtn = t.closest && t.closest('button, .spotg');
+      if (e.key === ' ' || e.key === 'r' || e.key === 'R') { if (onBtn && e.key === ' ') return; e.preventDefault(); roll(); }
+      else if (e.key === 'z' || e.key === 'Z') undoLast();
+      else if (e.key === 't' || e.key === 'T') { if (!busy) { takedown = !takedown; renderControls(); } }
+      else if (/^[1-4]$/.test(e.key)) { unit = UNITS[+e.key - 1][0]; save(); renderControls(); renderNext(); }
+    });
+    const st = $('#settings');
+    $('#toggleSettings').addEventListener('click', () => { st.hidden = !st.hidden; $('#toggleSettings').setAttribute('aria-expanded', String(!st.hidden)); });
+    const sel = { optCoach: 'coach', optOdds: 'odds', optField: 'field12', optSpeed: 'speed', optQuiz: 'quiz' };
+    for (const id in sel) {
+      const s = $('#' + id); s.value = String(R[sel[id]]);
+      s.addEventListener('change', () => {
+        R[sel[id]] = id === 'optField' ? +s.value : s.value;
+        if (id === 'optField') { buildLayout(); chipEls.clear(); renderChips(); }
+        if (id === 'optOdds') clampOdds();
+        if (id === 'optQuiz' && s.value === 'off') quiz = null;
+        save(); renderAll();
+      });
+    }
+    $('#resetStats').addEventListener('click', () => { stats = blankStats(); save(); renderAll(); toast('Stats reset.'); });
+    $('#resetBank').addEventListener('click', () => {
+      if (busy) return;
+      rack = 1000; S.bets = {}; S.point = null; S.hist = []; S.shooterRolls = 0; S.hits = []; undo = []; quiz = null; lockedIn = snapshot();
+      coachView = { kind: 'intro' }; stats.net = 0;
+      save(); renderAll(); toast('Bankroll reset to $1,000 and the table cleared.');
+    });
+    let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { sizeDice(); dice.forEach(drawDie); }, 60); });
+  }
+  function fixTo(key, to) {
+    const have = amountOn(key);
+    let target = to;
+    if (key.startsWith('odds:')) target = Math.min(to, Craps.maxOdds(key, S, opts()));
+    if (target - have > rack) return;
+    rack -= target - have;
+    setAmount(key, target);
+  }
+  function clampOdds() {
+    for (const k in S.bets) {
+      const max = Craps.maxOdds('odds:' + k, S, opts());
+      if (S.bets[k].odds > max) { rack += S.bets[k].odds - max; S.bets[k].odds = max; }
+    }
+  }
+  function renderAll() { renderChips(); renderMeters(); renderHistory(); renderControls(); renderCoach(); renderRef(); }
+
+  buildLayout();
+  buildDice();
+  bind();
+  setMessage(S.point ? `The point is ${S.point}. Place your bets.` : 'Coming out! Place your bets.', '');
+  renderAll();
+  // Expose for testing.
+  window.__craps = { S, roll, addBet, get rack() { return rack; }, get stats() { return stats; }, get busy() { return busy; }, answerQuiz, get quiz() { return quiz; } };
+})();
+</script>
+
+<a id="pwa-lobby" href="../" aria-label="Back to all games">&#8592; Games</a>
+<style>
+#pwa-lobby{display:none;position:fixed;z-index:9999;left:max(10px,env(safe-area-inset-left,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:6px 12px;border-radius:999px;background:rgba(10,6,12,.82);color:#f4ead6;border:1px solid rgba(244,234,214,.25);font:600 13px/1.2 'Instrument Sans',system-ui,sans-serif;text-decoration:none;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+@media (display-mode: standalone){#pwa-lobby{display:block}}
+</style>
+<script>
+if (navigator.standalone) document.getElementById('pwa-lobby').style.display='block';
+if ('serviceWorker' in navigator) addEventListener('load', function(){ navigator.serviceWorker.register('../sw.js', {scope:'../'}).catch(function(){}); });
+</script>
