@@ -436,7 +436,8 @@ ctx = {
     { id: 'tables', title: 'Table games', sub: 'Pick a table limit you can cover. Your whole bank walks with you.' },
     { id: 'poker', title: 'Poker room', sub: 'Cash games against the regulars. Buy in from your bank, cash out when you stand up.' },
     { id: 'slots', title: 'Slot floor', sub: 'Penny machines by the door, the high-limit room in the back.' },
-    { id: 'pachinko', title: 'Pachinko parlor', sub: 'Buy a tray of balls from your bank, work the launch handle, and cash the tray back out when you leave.' }
+    { id: 'pachinko', title: 'Pachinko parlor', sub: 'Buy a tray of balls from your bank, work the launch handle, and cash the tray back out when you leave.' },
+    { id: 'mahjong', title: 'Mahjong parlor', sub: 'Four-handed tables against the regulars. Buy in for a stack; every hand settles in cash at the table rate.' }
   ];
   const TIER = { penny: 'Penny', mid: 'Mid-limit', high: 'High limit' };
 
