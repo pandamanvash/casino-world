@@ -22,11 +22,14 @@
   const NLAB = { 4: '4', 5: '5', 6: 'SIX', 8: '8', 9: 'NINE', 10: '10' };
   const PPAY = { 4: '9:5', 5: '7:5', 6: '7:6', 8: '7:6', 9: '7:5', 10: '9:5' };
   const OPTS = { odds: '345', field12: 3 };
-  const PROPS = [
-    ['hard6', 'Hard 6', '9:1', [3, 3]], ['hard10', 'Hard 10', '7:1', [5, 5]], ['hard8', 'Hard 8', '9:1', [4, 4]], ['hard4', 'Hard 4', '7:1', [2, 2]], ['any7', 'Any 7', '4:1', null],
-    ['two', 'Aces', '30:1', [1, 1]], ['three', 'Ace-deuce', '15:1', [1, 2]], ['yo', 'Yo 11', '15:1', [5, 6]], ['twelve', 'Twelve', '30:1', [6, 6]], ['anycraps', 'Any craps', '7:1', null]
-  ];
-  const isProp = (k) => /^(hard|any7|anycraps|two|three|yo|twelve)/.test(k);
+  // Same center layout as the Craps Trainer: hard ways, one-roll bets, 17 hop bets and Lucky Roller.
+  const HARDS = [['hard6', 'Hard 6', '9:1', [3, 3]], ['hard10', 'Hard 10', '7:1', [5, 5]], ['hard8', 'Hard 8', '9:1', [4, 4]], ['hard4', 'Hard 4', '7:1', [2, 2]]];
+  const ONEROLL = [['two', 'Aces', '30:1', [1, 1]], ['twelve', 'Twelve', '30:1', [6, 6]], ['three', 'Ace-deuce', '15:1', [1, 2]], ['yo', 'Yo 11', '15:1', [5, 6]]];
+  const HOPS = [[1, 3], [1, 4], [2, 3], [1, 5], [2, 4], [1, 6], [2, 5], [3, 4], [2, 6], [3, 5], [3, 6], [4, 5], [4, 6], [2, 2], [3, 3], [4, 4], [5, 5]];
+  const LUCKY = [['lrlow', 'Low', '2 \u00b7 3 \u00b7 4 \u00b7 5 \u00b7 6', '34:1', [2, 3, 4, 5, 6]], ['lrhigh', 'High', '8 \u00b7 9 \u00b7 10 \u00b7 11 \u00b7 12', '34:1', [8, 9, 10, 11, 12]], ['lrall', 'All', '2\u20136 and 8\u201312', '175:1', [2, 3, 4, 5, 6, 8, 9, 10, 11, 12]]];
+  const TRK = [2, 3, 4, 5, 6, 8, 9, 10, 11, 12];
+  const isProp = (k) => /^(hard|any7|anycraps|two|three|yo|twelve|hop|lr)/.test(k);
+  const isLucky = (k) => /^lr/.test(k);
   const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
   const FINAL = { 1: [0, 0], 6: [0, 180], 3: [0, -90], 4: [0, 90], 2: [-90, 0], 5: [90, 0] };
   function dieSvg(v) {
@@ -93,9 +96,26 @@
 .g-craps .cr-row4{display:grid;grid-template-columns:3fr 1fr;gap:6px}
 .g-craps .cr-pass .cr-lab{font-family:var(--f-display);font-size:1.5rem;letter-spacing:.12em;color:var(--ivory)}
 .g-craps .cr-odds{border-style:dashed!important}
-.g-craps .cr-props{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:6px;border-radius:10px;background:rgba(0,0,0,.18);border:1px solid rgba(255,246,222,.2)}
-.g-craps .cr-props .cr-a{min-height:58px;font-size:.6rem;letter-spacing:.04em;border-width:1px}
-.g-craps .cr-props svg{width:15px;height:15px}
+.g-craps .cr-center{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:6px}
+.g-craps .cr-sec{display:grid;gap:4px;padding:6px;border-radius:10px;background:rgba(0,0,0,.18);border:1px solid rgba(227,189,98,.45);align-content:start;min-width:0}
+.g-craps .cr-sec>h5{margin:0;text-align:center;font:600 .6rem var(--f-body);letter-spacing:.16em;text-transform:uppercase;color:#f3d37a}
+.g-craps .cr-sec .cr-a{min-height:54px;font-size:.6rem;letter-spacing:.04em;border-width:1px}
+.g-craps .cr-sec svg{width:15px;height:15px}
+.g-craps .cr-g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.g-craps .cr-g2 .cr-wide{grid-column:1/-1;min-height:40px!important}
+.g-craps .cr-wide .cr-lab{color:#e0614f;font-family:var(--f-display);font-size:.95rem;letter-spacing:.08em}
+.g-craps .cr-lower{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:6px}
+.g-craps .cr-hops{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px}
+.g-craps .cr-hops .cr-a{min-height:50px;padding:4px 1px}
+.g-craps .cr-hops svg{width:13px;height:13px}
+.g-craps .cr-lucky{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.g-craps .cr-lucky .cr-a{min-height:74px}
+.g-craps .cr-lucky .cr-lt{font-family:var(--f-display);font-size:1.05rem;color:#f3d37a;text-transform:none;letter-spacing:.04em}
+.g-craps .cr-lucky .cr-ln{font-size:.5rem;letter-spacing:0;text-transform:none;color:rgba(255,246,222,.75)}
+.g-craps .cr-trk{display:flex;flex-wrap:wrap;gap:3px;justify-content:center}
+.g-craps .cr-trk span{display:inline-grid;place-items:center;width:21px;height:21px;border-radius:50%;font:600 .62rem var(--f-mono);border:1px solid rgba(255,246,222,.35);color:rgba(255,246,222,.55)}
+.g-craps .cr-trk span.hit{background:#f3d37a;border-color:#f3d37a;color:#111}
+.g-craps .cr-trkl{text-align:center;font-size:.52rem;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,246,222,.55)}
 .g-craps .cr-dd{display:flex;gap:2px;justify-content:center}
 .g-craps .cr-pt{color:#f3d37a;font-family:var(--f-display);text-transform:none;letter-spacing:0;font-size:.9rem}
 .g-craps .cr-msg{min-height:2.8em}
@@ -110,7 +130,8 @@
 .g-craps .cr-hist span.p{background:#6b5216;border-color:var(--gold)}
 .g-craps .cr-float{position:absolute;z-index:5;pointer-events:none;font:600 .85rem var(--f-mono);color:#a6f2c4;text-shadow:0 1px 3px #000;transform:translate(-50%,-50%)}
 .g-craps .cr-float.l{color:#ffb4a8}
-@media (max-width:600px){.g-craps .cr-place .cr-nlab{font-size:1.1rem}.g-craps .cr-pass .cr-lab{font-size:1.15rem}.g-craps .cr-come .cr-lab{font-size:1.2rem}.g-craps .cr-num{grid-template-rows:24px 70px 24px}.g-craps button.cr-a{font-size:.62rem;letter-spacing:.04em}.g-craps .cr-props .cr-a{font-size:.54rem}}
+@media (max-width:720px){.g-craps .cr-lower{grid-template-columns:1fr}.g-craps .cr-hops{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media (max-width:600px){.g-craps .cr-center{grid-template-columns:1fr}.g-craps .cr-sec .cr-a{font-size:.54rem}.g-craps .cr-place .cr-nlab{font-size:1.1rem}.g-craps .cr-pass .cr-lab{font-size:1.15rem}.g-craps .cr-come .cr-lab{font-size:1.2rem}.g-craps .cr-num{grid-template-rows:24px 70px 24px}.g-craps button.cr-a{font-size:.62rem;letter-spacing:.04em}}
 `;
   function injectCSS() {
     if (document.getElementById('st-craps')) return;
@@ -133,9 +154,14 @@
 <tr><td>Any 7 (one roll)</td><td>4:1</td></tr>
 <tr><td>Any craps (one roll)</td><td>7:1</td></tr>
 <tr><td>Ace-deuce 3 / Yo 11 (one roll)</td><td>15:1</td></tr>
-<tr><td>Aces 2 / Twelve (one roll)</td><td>30:1</td></tr></table>
+<tr><td>Aces 2 / Twelve (one roll)</td><td>30:1</td></tr>
+<tr><td>Hop bet, easy pair like 2-4 (one roll)</td><td>15:1</td></tr>
+<tr><td>Hop bet, hard pair like 3-3 (one roll)</td><td>30:1</td></tr>
+<tr><td>Lucky Roller low (2-6) or high (8-12) before a 7</td><td>34:1</td></tr>
+<tr><td>Lucky Roller all (2-6 and 8-12) before a 7</td><td>175:1</td></tr></table>
+<h4>Hop bets and Lucky Roller</h4><p>A hop bet is a one-roll bet on an exact pair of dice; it comes down after each roll, win or lose. Lucky Roller bets go up only right after a 7 (or for a new shooter), before any number has rolled, and win if every number in the set rolls before the next 7. The tracker under them shows what has rolled since the last 7. Once a number rolls they are working and stay until they win or a 7 shows.</p>
 <h4>Odds</h4><p>3-4-5x odds: up to 3x the flat bet on 4 and 10, 4x on 5 and 9, 5x on 6 and 8. Tap the pass line odds box, or tap a come bet that has moved to a number, to add odds. Odds pay true odds; the house rounds down to whole dollars, so bet odds in amounts that divide evenly (even on 5/9, fives on 6/8).</p>
-<h4>Taking bets down</h4><p>Right-click or long-press a bet, or switch on <b>Take down</b> and tap, to remove one chip. Once a point is set the pass line and come bets on numbers are contract bets and stay until they win or lose, so you can only leave the table between hands. Place bets and hardways are off on the come-out roll. Line, field, place and Big 6/8 bets need at least the table minimum; props and hardways take $1.</p>`;
+<h4>Taking bets down</h4><p>Right-click or long-press a bet, or switch on <b>Take down</b> and tap, to remove one chip. Once a point is set the pass line and come bets on numbers are contract bets and stay until they win or lose, so you can only leave the table between hands. Place bets and hardways are off on the come-out roll. Line, field, place and Big 6/8 bets need at least the table minimum; hardways, one-roll, hop and Lucky Roller bets take $1.</p>`;
 
   CW.register({
     id: 'craps', name: 'Craps', section: 'tables',
@@ -173,7 +199,15 @@
         ${A('field', 'cr-field', `<span class="cr-fn"><em>2</em> \u00b7 3 \u00b7 4 \u00b7 9 \u00b7 10 \u00b7 11 \u00b7 <em>12</em></span>Field<small>2 pays double \u00b7 12 pays triple</small>`)}
         <div class="cr-row3">${A('big6', 'cr-big', '<b>6</b>Big')}${A('big8', 'cr-big', '<b>8</b>Big')}${A('dp', 'cr-dp', "Don't pass bar<small>12 pushes</small>")}${A('odds:dp', 'cr-odds', 'Lay<small>odds</small>', 'odds:dp')}</div>
         <div class="cr-row4">${A('pass', 'cr-pass', 'Pass line')}${A('odds:pass', 'cr-odds', 'Odds<small>3-4-5x</small>', 'odds:pass')}</div>
-        <div class="cr-props">${PROPS.map(([k, n, p, d]) => A(k, 'cr-prop', `<span class="cr-dd">${d ? dieSvg(d[0]) + dieSvg(d[1]) : ''}</span>${n}<small>${p}</small>`)).join('')}</div>
+        <div class="cr-center">
+          <div class="cr-sec"><h5>Hard ways</h5><div class="cr-g2">${HARDS.map(([k, n, p, d]) => A(k, 'cr-prop', `<span class="cr-dd">${dieSvg(d[0]) + dieSvg(d[1])}</span>${n}<small>${p}</small>`, k, `aria-label="${n}, pays ${p}"`)).join('')}</div></div>
+          <div class="cr-sec"><h5>One-roll bets</h5><div class="cr-g2">${A('any7', 'cr-prop cr-wide', 'Seven<small>4:1</small>', 'any7', 'aria-label="Any seven, one roll, pays 4:1"')}${ONEROLL.map(([k, n, p, d]) => A(k, 'cr-prop', `<span class="cr-dd">${dieSvg(d[0]) + dieSvg(d[1])}</span>${n}<small>${p}</small>`, k, `aria-label="${n}, one roll, pays ${p}"`)).join('')}${A('anycraps', 'cr-prop cr-wide', 'Any craps<small>7:1</small>', 'anycraps', 'aria-label="Any craps, one roll, pays 7:1"')}</div></div>
+        </div>
+        <div class="cr-lower">
+          <div class="cr-sec"><h5>Hop bets \u00b7 one roll on an exact pair</h5><div class="cr-hops">${HOPS.map((h) => { const p = h[0] === h[1] ? '30:1' : '15:1'; return A('hop' + h[0] + h[1], 'cr-prop', `<span class="cr-dd">${dieSvg(h[0]) + dieSvg(h[1])}</span><small>${p}</small>`, 'hop' + h[0] + h[1], `aria-label="Hop ${h[0]}-${h[1]}, one roll, pays ${p}"`); }).join('')}</div></div>
+          <div class="cr-sec"><h5>Lucky Roller \u00b7 all before a 7</h5><div class="cr-lucky">${LUCKY.map(([k, t, ns, p]) => A(k, 'cr-prop', `<span class="cr-lt">${t}</span><span class="cr-ln">${ns}</span><small>${p}</small>`, k, `aria-label="Lucky Roller ${t}: ${ns} all before a 7, pays ${p}"`)).join('')}</div>
+            <div class="cr-trk">${TRK.map((n) => `<span data-trk="${n}">${n}</span>`).join('')}</div><div class="cr-trkl">Rolled since the last 7</div></div>
+        </div>
         <div class="dealer-msg cr-msg" aria-live="polite">Setting up the table...</div>
       </div>
       <div class="cr-ctl">
@@ -279,16 +313,19 @@
         el.classList.toggle('point', st.point === n);
         el.querySelector('.cr-puck').classList.toggle('on', st.point === n);
       });
+      const hits = st.hits || [];
+      qa('[data-trk]').forEach((el) => el.classList.toggle('hit', hits.includes(+el.dataset.trk)));
       root.dataset.felt = r2(Object.values(st.bets).reduce((a, b) => a + b.amt + (b.odds || 0), 0));
       q('.cr-dcbar .cr-puck').style.visibility = on ? 'hidden' : 'visible';
       rollBtn.disabled = rolling || !E;
       q('.cr-clear').disabled = rolling || !removableTotal();
       hint.textContent = !E ? '' : rolling ? 'Dice are out.' : contract()
-        ? `Point is ${on ? st.point : 'off'}: contract bets are working, so you can leave once they resolve.`
+        ? `Point is ${on ? st.point : 'off'}: contract${Object.keys(st.bets).some(luckyLocked) ? ' and Lucky Roller' : ''} bets are working, so you can leave once they resolve.`
         : on ? `The point is ${st.point}. Come bets, odds, place bets and props are open.` : 'Come-out roll. Bet the pass line or don\'t pass, then roll.';
     }
-    const contract = () => (st.point != null && !!st.bets.pass) || Object.keys(st.bets).some((k) => /^come\d/.test(k));
-    function removable(k) { return !(k === 'pass' && st.point != null) && !/^come\d/.test(k); }
+    const luckyLocked = (k) => isLucky(k) && (st.hits || []).length > 0;
+    const contract = () => (st.point != null && !!st.bets.pass) || Object.keys(st.bets).some((k) => /^come\d/.test(k) || luckyLocked(k));
+    function removable(k) { return !(k === 'pass' && st.point != null) && !/^come\d/.test(k) && !luckyLocked(k); }
     function removableTotal() {
       let t = 0;
       for (const k in st.bets) { const b = st.bets[k]; t += (b.odds || 0) + (removable(k) ? b.amt : 0); }
