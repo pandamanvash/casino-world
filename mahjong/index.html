@@ -1558,12 +1558,14 @@ button:focus-visible, select:focus-visible, .mt:focus-visible { outline: 2px sol
       while (!dead) {
         inHand = true;
         const res = await MJ.playHand(G, agents, { event: onEvent });
+        if (dead) return;
+        // settle (the host may move money) before the table reports itself idle
+        let extra = '';
+        if (hooks.onHandEnd) extra = (await hooks.onHandEnd(res, G)) || '';
         inHand = false;
         if (dead) return;
         if (res.type === 'win') { sfx(res.winner === 0 ? 'win' : 'lose'); toast(res.winner === 0 ? (rules === 'riichi' ? (res.tsumo ? 'Tsumo!' : 'Ron!') : 'Mahjong!') : (G.names[res.winner] + (rules === 'riichi' ? (res.tsumo ? ': Tsumo' : ': Ron') : ': Mahjong'))); }
         await wait(1300);
-        let extra = '';
-        if (hooks.onHandEnd) extra = (await hooks.onHandEnd(res, G)) || '';
         if (dead) return;
         const ov = document.createElement('div'); ov.className = 'mjt-result';
         ov.innerHTML = `<div class="mjt-rcard">${resultHTML(res)}${extra ? `<div class="extra">${extra}</div>` : ''}<button type="button">Next hand</button></div>`;

@@ -47,6 +47,7 @@
         wait: (ms) => ctx.wait(ms), sfx: (n) => SFX[n] && ctx.sfx(SFX[n]),
         hooks: {
           onHandEnd(res) {
+            if (dead) return '';
             hands++;
             let delta = Math.round(res.net[0] * stake.rate * 100) / 100;
             if (delta < 0 && -delta > stack) delta = -stack;
