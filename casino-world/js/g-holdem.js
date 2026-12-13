@@ -16,15 +16,18 @@
   function evalInts(cs, n) {
     cnt.fill(0); sm.fill(0); sc.fill(0); let rm = 0;
     for (let i = 0; i < n; i++) { const c = cs[i], r = (c >> 2) + 2, s = c & 3; cnt[r]++; sm[s] |= 1 << r; sc[s]++; rm |= 1 << r; }
+    let flushV = 0, sfH = 0; // with 8+ cards (Red River) a full house or quads can coexist with a flush
     for (let s = 0; s < 4; s++) if (sc[s] >= 5) {
-      const m = sm[s]; const st = stHigh(m); if (st) return 8 * P15[5] + st * P15[4];
+      const m = sm[s]; sfH = Math.max(sfH, stHigh(m));
       let v = 5 * P15[5], k = 4; for (let r = 14; r >= 2 && k >= 0; r--) if ((m >> r) & 1) { v += r * P15[k]; k--; }
-      return v;
+      flushV = Math.max(flushV, v);
     }
+    if (sfH) return 8 * P15[5] + sfH * P15[4];
     let q = 0, t1 = 0, t2 = 0, p1 = 0, p2 = 0;
-    for (let r = 14; r >= 2; r--) { const c = cnt[r]; if (c === 4) q = r; else if (c === 3) { if (!t1) t1 = r; else if (!t2) t2 = r; } else if (c === 2) { if (!p1) p1 = r; else if (!p2) p2 = r; } }
+    for (let r = 14; r >= 2; r--) { const c = cnt[r]; if (c === 4) { if (!q) q = r; else if (!t1) t1 = r; } else if (c === 3) { if (!t1) t1 = r; else if (!t2) t2 = r; } else if (c === 2) { if (!p1) p1 = r; else if (!p2) p2 = r; } }
     if (q) { let k = 0; for (let r = 14; r >= 2; r--) if (r !== q && cnt[r]) { k = r; break; } return 7 * P15[5] + q * P15[4] + k * P15[3]; }
     if (t1 && (t2 || p1)) return 6 * P15[5] + t1 * P15[4] + Math.max(t2, p1) * P15[3];
+    if (flushV) return flushV;
     const st = stHigh(rm); if (st) return 4 * P15[5] + st * P15[4];
     if (t1) { let v = 3 * P15[5] + t1 * P15[4], k = 3; for (let r = 14; r >= 2 && k >= 2; r--) if (cnt[r] === 1) { v += r * P15[k]; k--; } return v; }
     if (p2) { let k = 0; for (let r = 14; r >= 2; r--) if (cnt[r] && r !== p1 && r !== p2) { k = r; break; } return 2 * P15[5] + p1 * P15[4] + p2 * P15[3] + k * P15[2]; }

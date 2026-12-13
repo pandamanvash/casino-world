@@ -436,20 +436,23 @@ function evalHand(cards) {
   const sc = [0, 0, 0, 0], sm = [0, 0, 0, 0];
   let mask = 0;
   for (let i = 0; i < cards.length; i++) { const c = cards[i], r = c >> 2, s = c & 3; rc[r]++; sc[s]++; sm[s] |= 1 << r; mask |= 1 << r; }
-  let fs = -1;
-  for (let s = 0; s < 4; s++) if (sc[s] >= 5) {
-    fs = s; const sf = straightHigh(sm[s]); if (sf >= 0) return (8 << 20) | (sf << 16);
+  let fs = -1, sfh = -1, fv = -1;
+  for (let s = 0; s < 4; s++) if (sc[s] >= 5) { // 8+ cards (Red River) can hold two suits of five
+    sfh = Math.max(sfh, straightHigh(sm[s]));
+    let v = 5 << 20, sh = 16; for (let r = 12; r >= 0 && sh >= 0; r--) if (sm[s] & (1 << r)) { v |= r << sh; sh -= 4; }
+    if (v > fv) { fv = v; fs = s; }
   }
+  if (sfh >= 0) return (8 << 20) | (sfh << 16);
   let quad = -1, t1 = -1, t2 = -1, p1 = -1, p2 = -1, p3 = -1;
   for (let r = 12; r >= 0; r--) {
     const n = rc[r];
-    if (n === 4) quad = r;
+    if (n === 4) { if (quad < 0) quad = r; else if (t1 < 0) t1 = r; } // a second quad can count as trips (8+ cards)
     else if (n === 3) { if (t1 < 0) t1 = r; else if (t2 < 0) t2 = r; }
     else if (n === 2) { if (p1 < 0) p1 = r; else if (p2 < 0) p2 = r; else if (p3 < 0) p3 = r; }
   }
   if (quad >= 0) { let k = -1; for (let r = 12; r >= 0; r--) if (r !== quad && rc[r]) { k = r; break; } return (7 << 20) | (quad << 16) | (k << 12); }
   if (t1 >= 0 && (t2 >= 0 || p1 >= 0)) return (6 << 20) | (t1 << 16) | (Math.max(t2, p1) << 12);
-  if (fs >= 0) { let v = 5 << 20, sh = 16, m = sm[fs]; for (let r = 12; r >= 0 && sh >= 0; r--) if (m & (1 << r)) { v |= r << sh; sh -= 4; } return v; }
+  if (fs >= 0) return fv;
   const st = straightHigh(mask); if (st >= 0) return (4 << 20) | (st << 16);
   if (t1 >= 0) { let v = (3 << 20) | (t1 << 16), sh = 12; for (let r = 12; r >= 0 && sh >= 8; r--) if (r !== t1 && rc[r]) { v |= r << sh; sh -= 4; } return v; }
   if (p2 >= 0) { let k = -1; for (let r = 12; r >= 0; r--) if (r !== p1 && r !== p2 && rc[r]) { k = r; break; } return (2 << 20) | (p1 << 16) | (p2 << 12) | (k << 8); }
