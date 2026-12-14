@@ -13,6 +13,7 @@
 <meta name="theme-color" content="#120a16">
 <style>html{min-height:100%;height:100%}</style>
 <title>Texas Hold'em Trainer</title>
+<meta name="claude:search" content="A poker trainer on a copper felt table: play cash games and tournaments against bots from beginner to expert while a coach grades every decision with equity and pot odds. Choose Texas Hold'em, Omaha, Double Flop Hold'em or Red River Hold'em, with no-limit, pot-limit or limit betting. Includes starting-hand charts, outs tables and tournament structures.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: an oval copper-felt poker table with up to nine seats (you at the bottom), the board and pot in the middle and your action bar under the rail. The coach sits in a side rail; the strategy reference and tournament structure sit under both. Sibling to the other casino trainers. */
@@ -112,6 +113,12 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .board { display: flex; gap: clamp(3px, .9cqi, 8px); justify-content: center; min-height: calc(var(--bw) * 1.4); --bw: clamp(36px, 8.4cqi, 64px); }
 @media (max-width: 640px) { .board { --bw: clamp(34px, 11.5cqi, 54px); } }
 .board .card { --cw: var(--bw); }
+.board.many { --bw: clamp(28px, 6.2cqi, 50px); flex-wrap: wrap; max-width: 100%; }
+.board.dbl { flex-direction: column; align-items: center; gap: 4px; --bw: clamp(28px, 6.4cqi, 50px); }
+@media (max-width: 640px) { .board.dbl { --bw: clamp(26px, 8.6cqi, 42px); } .board.many { --bw: clamp(24px, 8.4cqi, 40px); } }
+.board .brow { display: flex; gap: clamp(3px, .9cqi, 8px); align-items: center; }
+.board .brow > b { font-family: var(--f-mono); font-size: .62rem; color: rgba(245,239,225,.55); width: 1.4em; text-align: center; }
+.board .card.redriv { box-shadow: 0 0 0 2px #d8574a, 0 5px 12px rgba(0,0,0,.35); }
 .slot { width: var(--bw); aspect-ratio: 5/7; border-radius: calc(var(--bw) * .1); border: 1px dashed rgba(245,239,225,.16); }
 .message { font-weight: 600; color: var(--ivory); background: rgba(0,0,0,.32); border: 1px solid rgba(217,174,92,.22); border-radius: 999px; padding: 4px 14px; font-size: clamp(.74rem, 1.7cqi, .92rem); text-align: center; text-wrap: balance; min-height: 2em; max-width: 100%; }
 .message.win { color: var(--good); border-color: rgba(99,209,150,.4); }
@@ -149,6 +156,11 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .seat.hero { width: clamp(150px, 26cqi, 210px); }
 .seat.hero .hole { --sw: clamp(46px, 8.8cqi, 70px); margin-bottom: -8px; gap: 4px; }
 .seat.hero .hole .card:nth-child(1) { transform: rotate(-4deg); } .seat.hero .hole .card:nth-child(2) { transform: rotate(4deg); }
+.seat .hole.four .card + .card { margin-left: calc(var(--sw) * -.42); }
+.seat .hole.four .card:nth-child(1) { transform: rotate(-9deg) translateY(2px); } .seat .hole.four .card:nth-child(2) { transform: rotate(-3deg); } .seat .hole.four .card:nth-child(3) { transform: rotate(3deg); } .seat .hole.four .card:nth-child(4) { transform: rotate(9deg) translateY(2px); }
+.seat .hole.four .card.hi { translate: 0 -6px; }
+.seat.hero .hole.four { --sw: clamp(40px, 7.4cqi, 60px); }
+.seat.hero .hole.four .card + .card { margin-left: calc(var(--sw) * -.18); }
 .plate { position: relative; z-index: 2; display: flex; align-items: center; gap: 6px; background: linear-gradient(180deg, #1f2531, #12161d); border: 1px solid #3a4457; border-radius: 999px; padding: 3px 10px 3px 3px; width: 100%; min-width: 0; box-shadow: 0 4px 10px rgba(0,0,0,.5); transition: box-shadow .2s ease, border-color .2s ease, opacity .3s ease; }
 .av { width: clamp(24px, 4.2cqi, 32px); height: clamp(24px, 4.2cqi, 32px); flex: none; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: clamp(.62rem, 1.4cqi, .8rem); color: #10131a; background: var(--avc, #9ba6b9); box-shadow: inset 0 0 0 2px rgba(255,255,255,.35); }
 .plate .who { display: grid; line-height: 1.12; min-width: 0; }
@@ -298,8 +310,11 @@ table.st tr.brk td { color: var(--brass); font-family: var(--f-body); text-align
         <button data-v="tourn" aria-pressed="false">Tournament</button>
       </div>
     </div>
+    <div class="opts">
+      <div class="opt"><span>Game</span><div class="seg" data-k="variant"><button data-v="holdem">Hold'em</button><button data-v="omaha">Omaha</button><button data-v="double">Double Flop</button><button data-v="redriver">Red River</button></div></div>
+    </div>
     <div class="opts" id="cashOpts">
-      <div class="opt"><span>Betting</span><div class="seg" data-k="limit"><button data-v="nl">No-limit</button><button data-v="fl">Limit</button></div></div>
+      <div class="opt"><span>Betting</span><div class="seg" data-k="limit"><button data-v="nl">No-limit</button><button data-v="pl">Pot-limit</button><button data-v="fl">Limit</button></div></div>
       <div class="opt"><span>Blinds</span><div class="seg" data-k="stakes"><button data-v="0">$1/$2</button><button data-v="1">$2/$5</button><button data-v="2">$5/$10</button></div></div>
       <div class="opt"><span>Buy-in</span><div class="seg" data-k="buyin"><button data-v="40">40 BB</button><button data-v="100">100 BB</button><button data-v="200">200 BB</button></div></div>
     </div>
@@ -352,6 +367,7 @@ table.st tr.brk td { color: var(--brass); font-family: var(--f-body); text-align
         <h3>Preflop: open-raise when folded to you</h3>
         <div class="seg" id="chartPos" role="group" aria-label="Position" style="margin-bottom:10px"></div>
         <div class="chart" id="chart" aria-label="Starting hand chart"></div>
+        <p class="rules-note" id="chartNote" hidden style="margin-top:8px"></p>
         <div class="legend"><span><i style="background:#b4483a"></i>3-bet vs a raise</span><span><i style="background:#3d8f68"></i>Open-raise</span><span><i style="background:#2e5a8a"></i>Call a raise (BB defend)</span></div>
       </div>
       <div style="display:grid;gap:18px">
@@ -367,6 +383,11 @@ table.st tr.brk td { color: var(--brass); font-family: var(--f-body); text-align
         <div class="tscroll"><table class="st" id="structTable"></table></div>
         <p class="rules-note" id="structNote" style="margin-top:8px"></p>
       </div>
+    </div>
+    <div class="ref-grid" style="margin-top:18px">
+      <div><h3>Omaha</h3><p class="rules-note">Four hole cards. Your hand must use exactly two of them and exactly three board cards, so four hearts in your hand with one heart on board is not a flush, and a board with four spades needs two spades from you. Usually played pot-limit: the biggest raise is the size of the pot after you call. Strong starts are pairs and connected cards that share suits, best when double-suited (two of one suit, two of another), like A-A-K-Q or J-T-9-8.</p></div>
+      <div><h3>Double Flop Hold'em</h3><p class="rules-note">Plays like Hold'em with two boards dealt together: two flops, two turns, two rivers. You make a separate hand on each board from your two cards and that board only (no mixing boards). Each board wins half the pot, so you can scoop by winning both or chop by winning one. The coach's equity is your expected share of the whole pot.</p></div>
+      <div><h3>Red River Hold'em</h3><p class="rules-note">Plays like Hold'em until the river. If the river is black (spade or club) it is the last card. If it is red (heart or diamond), the dealer burns and adds another card after the river betting, with another round of betting, and keeps going until a black card lands. Your best five can come from any of the board cards, so draws get extra chances and big pairs lose a little value.</p></div>
     </div>
     <p class="rules-note">The coach estimates your equity by dealing out a few thousand random runouts against what each opponent's actions say about their hand: a preflop raiser holds a narrower range than a limper, and a player who bets after the flop is more likely to hold a pair or a draw. Preflop advice follows standard position-based opening ranges, and with 12 big blinds or less in a tournament it switches to shove-or-fold. Calls compare your equity with the pot odds; in no-limit a draw gets a little extra credit for implied odds. It's a coach, not a solver, so close spots are graded as "fine" either way.</p>
   </section>
@@ -415,20 +436,23 @@ function evalHand(cards) {
   const sc = [0, 0, 0, 0], sm = [0, 0, 0, 0];
   let mask = 0;
   for (let i = 0; i < cards.length; i++) { const c = cards[i], r = c >> 2, s = c & 3; rc[r]++; sc[s]++; sm[s] |= 1 << r; mask |= 1 << r; }
-  let fs = -1;
-  for (let s = 0; s < 4; s++) if (sc[s] >= 5) {
-    fs = s; const sf = straightHigh(sm[s]); if (sf >= 0) return (8 << 20) | (sf << 16);
+  let fs = -1, sfh = -1, fv = -1;
+  for (let s = 0; s < 4; s++) if (sc[s] >= 5) { // 8+ cards (Red River) can hold two suits of five
+    sfh = Math.max(sfh, straightHigh(sm[s]));
+    let v = 5 << 20, sh = 16; for (let r = 12; r >= 0 && sh >= 0; r--) if (sm[s] & (1 << r)) { v |= r << sh; sh -= 4; }
+    if (v > fv) { fv = v; fs = s; }
   }
+  if (sfh >= 0) return (8 << 20) | (sfh << 16);
   let quad = -1, t1 = -1, t2 = -1, p1 = -1, p2 = -1, p3 = -1;
   for (let r = 12; r >= 0; r--) {
     const n = rc[r];
-    if (n === 4) quad = r;
+    if (n === 4) { if (quad < 0) quad = r; else if (t1 < 0) t1 = r; } // a second quad can count as trips (8+ cards)
     else if (n === 3) { if (t1 < 0) t1 = r; else if (t2 < 0) t2 = r; }
     else if (n === 2) { if (p1 < 0) p1 = r; else if (p2 < 0) p2 = r; else if (p3 < 0) p3 = r; }
   }
   if (quad >= 0) { let k = -1; for (let r = 12; r >= 0; r--) if (r !== quad && rc[r]) { k = r; break; } return (7 << 20) | (quad << 16) | (k << 12); }
   if (t1 >= 0 && (t2 >= 0 || p1 >= 0)) return (6 << 20) | (t1 << 16) | (Math.max(t2, p1) << 12);
-  if (fs >= 0) { let v = 5 << 20, sh = 16, m = sm[fs]; for (let r = 12; r >= 0 && sh >= 0; r--) if (m & (1 << r)) { v |= r << sh; sh -= 4; } return v; }
+  if (fs >= 0) return fv;
   const st = straightHigh(mask); if (st >= 0) return (4 << 20) | (st << 16);
   if (t1 >= 0) { let v = (3 << 20) | (t1 << 16), sh = 12; for (let r = 12; r >= 0 && sh >= 8; r--) if (r !== t1 && rc[r]) { v |= r << sh; sh -= 4; } return v; }
   if (p2 >= 0) { let k = -1; for (let r = 12; r >= 0; r--) if (r !== p1 && r !== p2 && rc[r]) { k = r; break; } return (2 << 20) | (p1 << 16) | (p2 << 12) | (k << 8); }
@@ -469,52 +493,189 @@ for (let a = 0; a < 52; a++) for (let b = a + 1; b < 52; b++) COMBOS.push([a, b,
 COMBOS.sort((x, y) => x[2] - y[2]);
 function pctOf(c1, c2) { return CLASS_PCT[handClass(c1, c2)]; }
 
+/* ---------- variants ---------- */
+// holdem: classic. omaha: 4 hole cards, use exactly 2 of them + 3 from the board.
+// double: Double Flop Hold'em, two boards dealt together, each board wins half the pot.
+// redriver: Red River Hold'em, a red river (heart or diamond) brings another card and another
+// betting round, repeating until a black card lands.
+const VARIANTS = {
+  holdem:   { key: 'holdem',   name: "Texas Hold'em",       short: "Hold'em",     hole: 2, boards: 1 },
+  omaha:    { key: 'omaha',    name: 'Omaha',               short: 'Omaha',       hole: 4, boards: 1, omaha: true },
+  double:   { key: 'double',   name: "Double Flop Hold'em", short: 'Double Flop', hole: 2, boards: 2 },
+  redriver: { key: 'redriver', name: "Red River Hold'em",   short: 'Red River',   hole: 2, boards: 1, redRiver: true }
+};
+const isRed = c => (c & 3) === 1 || (c & 3) === 2;
+const o5 = new Array(5);
+// Omaha: best of (2 hole) x (3 board)
+function evalOmaha(hole, board) {
+  let best = -1;
+  const nh = hole.length, nb = board.length;
+  if (nb < 3) return evalHand(hole.concat(board));
+  for (let a = 0; a < nh; a++) for (let b = a + 1; b < nh; b++) {
+    o5[0] = hole[a]; o5[1] = hole[b];
+    for (let x = 0; x < nb; x++) for (let y = x + 1; y < nb; y++) for (let z = y + 1; z < nb; z++) {
+      o5[2] = board[x]; o5[3] = board[y]; o5[4] = board[z];
+      const s = evalHand(o5); if (s > best) best = s;
+    }
+  }
+  return best;
+}
+function scoreHand(hole, board, variant) { return variant === 'omaha' || hole.length === 4 ? evalOmaha(hole, board) : evalHand(hole.concat(board)); }
+// the five cards that make the hand (for highlighting)
+function bestFive(hole, board, variant) {
+  const om = variant === 'omaha' || hole.length === 4;
+  let best = -1, set = [];
+  if (om) {
+    for (let a = 0; a < hole.length; a++) for (let b = a + 1; b < hole.length; b++)
+      for (let x = 0; x < board.length; x++) for (let y = x + 1; y < board.length; y++) for (let z = y + 1; z < board.length; z++) {
+        const f = [hole[a], hole[b], board[x], board[y], board[z]]; const s = evalHand(f); if (s > best) { best = s; set = f; }
+      }
+    return set;
+  }
+  const cards = hole.concat(board), n = cards.length;
+  const rec = (start, pick) => {
+    if (pick.length === 5) { const s = evalHand(pick); if (s > best) { best = s; set = pick.slice(); } return; }
+    for (let i = start; i <= n - (5 - pick.length); i++) { pick.push(cards[i]); rec(i + 1, pick); pick.pop(); }
+  };
+  if (n >= 5) rec(0, []);
+  return set;
+}
+// Omaha starting-hand points: pairs, suitedness (double-suited best), connectedness, high cards.
+function omahaPoints(h) {
+  const r = h.map(c => c >> 2).sort((a, b) => b - a);
+  const rv = x => x + 2; // 2..14
+  let pts = 0;
+  const cnt = {}; for (const x of r) cnt[x] = (cnt[x] || 0) + 1;
+  for (const k in cnt) {
+    const v = rv(+k), n = cnt[k];
+    if (n === 2) pts += v >= 10 ? v * 1.4 : v * .8;
+    else if (n === 3) pts += v * .3 - 4;
+    else if (n === 4) pts -= 10;
+  }
+  const bySuit = [[], [], [], []]; for (const c of h) bySuit[c & 3].push(c >> 2);
+  for (const s of bySuit) {
+    if (s.length === 2) pts += 3 + rv(Math.max(...s)) * .45;
+    else if (s.length === 3) pts += 1 + rv(Math.max(...s)) * .2;
+  }
+  const u = [...new Set(r)];
+  const uu = u.includes(12) ? u.concat([-1]) : u; // ace also low
+  for (let i = 0; i < uu.length; i++) for (let j = i + 1; j < uu.length; j++) {
+    const g = Math.abs(uu[i] - uu[j]);
+    if (g === 1) pts += 3.5; else if (g === 2) pts += 2.4; else if (g === 3) pts += 1.2;
+  }
+  if (u.length === 4 && u[0] - u[3] <= 4) pts += 4; // rundown
+  for (const x of r) if (rv(x) >= 10) pts += (rv(x) - 8) * .55;
+  return pts;
+}
+let OMAHA_Q = null; // sorted (descending) sample of points to turn a score into a percentile
+function omahaQ() {
+  if (OMAHA_Q) return OMAHA_Q;
+  const arr = [];
+  let s = 0x1234567;
+  const r = () => { s = (s * 1103515245 + 12345) >>> 0; return s / 4294967296; };
+  for (let k = 0; k < 12000; k++) {
+    const h = []; while (h.length < 4) { const c = Math.floor(r() * 52); if (!h.includes(c)) h.push(c); }
+    arr.push(omahaPoints(h));
+  }
+  arr.sort((a, b) => b - a); OMAHA_Q = arr; return arr;
+}
+function omahaPct(h) {
+  const q = omahaQ(), v = omahaPoints(h);
+  let lo = 0, hi = q.length; while (lo < hi) { const m = (lo + hi) >> 1; if (q[m] >= v) lo = m + 1; else hi = m; }
+  return Math.max(1, lo) / q.length;
+}
+function omahaLabel(h) {
+  const s = h.slice().sort((a, b) => (b >> 2) - (a >> 2));
+  const ranks = s.map(c => RANKS[c >> 2]).join('');
+  const n = [0, 0, 0, 0]; for (const c of h) n[c & 3]++;
+  const two = n.filter(x => x === 2).length, mx = Math.max(...n);
+  const suit = two === 2 ? 'double-suited' : two === 1 && mx === 2 ? 'single-suited' : mx === 3 ? 'three of a suit' : mx === 4 ? 'four of a suit' : 'rainbow';
+  return ranks + ' ' + suit;
+}
+function prePct(hole) { return hole.length === 4 ? omahaPct(hole) : pctOf(hole[0], hole[1]); }
+function handLabel(hole) { return hole.length === 4 ? omahaLabel(hole) : handClass(hole[0], hole[1]); }
+
 /* ---------- equity ---------- */
-// ranges: array of top-fraction numbers (0..1], one per opponent
-function equity(hero, board, ranges, iters) {
+// ranges: array of top-fraction numbers (0..1], one per opponent (or {top, bet}).
+// opt: { variant, board2 } for Omaha / Double Flop / Red River. Returns expected pot share.
+function equity(hero, board, ranges, iters, opt) {
+  opt = opt || {};
+  const variant = opt.variant || (hero.length === 4 ? 'omaha' : 'holdem');
+  const om = variant === 'omaha', dbl = variant === 'double' && opt.board2, red = variant === 'redriver';
+  const nh = om ? 4 : 2;
   const used = new Uint8Array(52);
   for (const c of hero) used[c] = 1; for (const c of board) used[c] = 1;
-  const need = 5 - board.length;
+  if (dbl) for (const c of opt.board2) used[c] = 1;
   let won = 0;
-  const all = new Array(7), opp = new Array(7), taken = [];
+  const taken = [];
+  const all = new Array(7), opp = new Array(7);
+  const score = (h, b) => {
+    if (om) return evalOmaha(h, b);
+    if (b.length === 5) { for (let k = 0; k < 5; k++) all[k] = b[k]; all[5] = h[0]; all[6] = h[1]; return evalHand(all); }
+    return evalHand(h.concat(b));
+  };
+  const share = (b, oppHands) => {
+    const hs = score(hero, b);
+    let ties = 0;
+    for (const h of oppHands) { const os = score(h, b); if (os > hs) return 0; if (os === hs) ties++; }
+    return 1 / (ties + 1);
+  };
+  const deal = () => { let c; do { c = randInt(52); } while (used[c]); used[c] = 1; taken.push(c); return c; };
+  void opp;
   for (let it = 0; it < iters; it++) {
     taken.length = 0;
     const take = c => { used[c] = 1; taken.push(c); };
     const oppHands = [];
     for (const rr of ranges) {
       const rg = typeof rr === 'number' ? rr : rr.top, bet = typeof rr === 'number' ? 0 : rr.bet;
-      const lim = Math.max(30, Math.min(1326, Math.round(rg * 1326)));
       let h = null;
-      for (let tries = 0; tries < 80; tries++) {
-        const cb = COMBOS[randInt(lim)];
-        if (used[cb[0]] || used[cb[1]]) continue;
-        if (bet && board.length >= 3 && tries < 70 && !betsWith(cb, board, bet)) continue;
-        h = cb; break;
+      if (om) {
+        for (let tries = 0; tries < 30 && !h; tries++) {
+          const t = []; const mark = taken.length;
+          for (let k = 0; k < 4; k++) t.push(deal());
+          const ok = (rg >= .99 || omahaPct(t) <= rg + .02) && (!bet || board.length < 3 || tries >= 20 || betsWith(t, board, bet));
+          if (ok || tries === 29) h = t;
+          else { for (let k = taken.length - 1; k >= mark; k--) used[taken[k]] = 0; taken.length = mark; }
+        }
+      } else {
+        const lim = Math.max(30, Math.min(1326, Math.round(rg * 1326)));
+        for (let tries = 0; tries < 80; tries++) {
+          const cb = COMBOS[randInt(lim)];
+          if (used[cb[0]] || used[cb[1]]) continue;
+          if (bet && board.length >= 3 && tries < 70 && !betsWith(cb, board, bet)) continue;
+          h = cb; break;
+        }
+        if (!h) { let a, b; do { a = randInt(52); } while (used[a]); used[a] = 1; do { b = randInt(52); } while (used[b]); used[a] = 0; h = [a, b]; }
+        take(h[0]); take(h[1]);
       }
-      if (!h) { let a, b; do { a = randInt(52); } while (used[a]); used[a] = 1; do { b = randInt(52); } while (used[b]); used[a] = 0; h = [a, b]; }
-      take(h[0]); take(h[1]); oppHands.push(h);
+      oppHands.push(h);
     }
     const runout = board.slice();
-    for (let k = 0; k < need; k++) { let c; do { c = randInt(52); } while (used[c]); take(c); runout.push(c); }
-    for (let k = 0; k < 5; k++) { all[k] = runout[k]; opp[k] = runout[k]; }
-    all[5] = hero[0]; all[6] = hero[1];
-    const hs = evalHand(all);
-    let best = 0, ties = 0, lose = false;
-    for (const h of oppHands) {
-      opp[5] = h[0]; opp[6] = h[1];
-      const os = evalHand(opp);
-      if (os > hs) { lose = true; break; }
-      if (os === hs) ties++;
-    }
-    if (!lose) won += 1 / (ties + 1);
+    while (runout.length < 5) runout.push(deal());
+    if (red) { let guard = 0; while (isRed(runout[runout.length - 1]) && guard++ < 12 && taken.length < 40) runout.push(deal()); }
+    let sh;
+    if (dbl) {
+      const r2 = opt.board2.slice(); while (r2.length < 5) r2.push(deal());
+      sh = .5 * share(runout, oppHands) + .5 * share(r2, oppHands);
+    } else sh = share(runout, oppHands);
+    won += sh;
     for (const c of taken) used[c] = 0;
   }
+  void nh;
   return won / iters;
 }
 
 // Would a hand bet (1) or raise (2) on this board? Made pair or better, a big draw, or some bluffs.
 const bw = new Array(7);
 function betsWith(h, board, level) {
+  if (h.length === 4) { // Omaha: hands run closer, so it takes more to bet
+    const s = evalOmaha(h, board), cat = s >> 20;
+    let top = 0; for (const c of board) top = Math.max(top, c >> 2);
+    if (level >= 2) return cat >= 3 || rand() < .12;
+    if (cat >= 2 || (cat === 1 && ((s >> 16) & 15) >= top)) return true;
+    if (board.length < 5) for (let su = 0; su < 4; su++) { let nb = 0, nh = 0; for (const c of board) if ((c & 3) === su) nb++; for (const c of h) if ((c & 3) === su) nh++; if (nb >= 2 && nh >= 2) return true; }
+    return rand() < .25;
+  }
   for (let k = 0; k < board.length; k++) bw[k] = board[k];
   bw[board.length] = h[0]; bw[board.length + 1] = h[1]; bw.length = board.length + 2;
   const s = evalHand(bw), cat = s >> 20;
@@ -534,16 +695,18 @@ function readRanges(g, i) {
 }
 
 /* outs: unseen cards that lift a hand below a straight to a straight or better (using a hole card) */
-function drawInfo(hole, board) {
+function drawInfo(hole, board, dead) {
   if (board.length < 3 || board.length > 4) return null;
-  const cur = evalHand(hole.concat(board));
+  const om = hole.length === 4;
+  const sc = b => om ? evalOmaha(hole, b) : evalHand(hole.concat(b));
+  const cur = sc(board);
   if (catOf(cur) >= 4) return null;
-  const used = new Set(hole.concat(board));
+  const used = new Set(hole.concat(board, dead || []));
   let outs = 0, flush = 0, straight = 0;
   for (let c = 0; c < 52; c++) {
     if (used.has(c)) continue;
-    const s = evalHand(hole.concat(board, [c]));
-    const bs = board.length === 4 ? evalHand(board.concat([c])) : -1;
+    const s = sc(board.concat([c]));
+    const bs = board.length === 4 && !om ? evalHand(board.concat([c])) : -1;
     if (catOf(s) >= 4 && s !== bs) { outs++; if (catOf(s) === 5 || catOf(s) === 8) flush++; else if (catOf(s) === 4) straight++; }
   }
   if (!outs) return null;
@@ -581,6 +744,9 @@ class Game {
   constructor(o) {
     this.players = o.players;       // array of player objects (null = empty seat)
     this.limit = !!o.limit;
+    this.potLimit = !this.limit && !!o.potLimit;
+    this.variant = VARIANTS[o.variant] ? o.variant : 'holdem';
+    this.V = VARIANTS[this.variant];
     this.sb = o.sb; this.bb = o.bb; this.ante = o.ante || 0;
     this.button = o.button != null ? o.button : -1;
     this.handNo = 0;
@@ -616,7 +782,7 @@ class Game {
     this.button = this.next(this.button < 0 ? this.players.length - 1 : this.button, p => p.inHand);
     if (ins.length === 2) { this.sbSeat = this.button; this.bbSeat = this.next(this.button, p => p.inHand); }
     else { this.sbSeat = this.next(this.button, p => p.inHand); this.bbSeat = this.next(this.sbSeat, p => p.inHand); }
-    this.deck = newDeck(); this.board = []; this.dead = 0; this.street = 0; this.over = false; this.result = null; this.log = [];
+    this.deck = newDeck(); this.board = []; this.board2 = this.V.boards === 2 ? [] : null; this.dead = 0; this.street = 0; this.over = false; this.result = null; this.log = [];
     this.currentBet = 0; this.minRaise = this.bb; this.betsThisStreet = 0; this.raises = 0; this.lastAggressor = -1; this.preRaiser = -1;
     const sbp = this.players[this.sbSeat], bbp = this.players[this.bbSeat];
     this.put(sbp, Math.min(this.sb, sbp.stack)); sbp.last = 'SB';
@@ -625,7 +791,7 @@ class Game {
     this.currentBet = this.bb; this.betsThisStreet = 1;
     // deal
     let j = this.sbSeat;
-    for (let r = 0; r < 2; r++) for (let k = 0; k < ins.length; k++) { this.players[j].hole.push(this.deck.pop()); j = this.next(j, p => p.inHand); }
+    for (let r = 0; r < this.V.hole; r++) for (let k = 0; k < ins.length; k++) { this.players[j].hole.push(this.deck.pop()); j = this.next(j, p => p.inHand); }
     this.log.push({ t: 'blinds', sb: this.sbSeat, bb: this.bbSeat });
     this.toAct = -1;
     this.findNext(this.bbSeat);
@@ -644,7 +810,9 @@ class Game {
         const size = this.street < 2 ? this.bb : this.bb * 2;
         if (this.betsThisStreet < 4) { L.canRaise = true; L.minTo = L.maxTo = Math.min(this.currentBet + size, p.bet + p.stack); }
       } else {
-        L.canRaise = true; L.maxTo = p.bet + p.stack; L.minTo = Math.min(this.currentBet + this.minRaise, L.maxTo);
+        L.canRaise = true; L.maxTo = p.bet + p.stack;
+        if (this.potLimit) L.maxTo = Math.min(L.maxTo, Math.max(this.currentBet + this.pot() + toCall, this.currentBet + this.bb));
+        L.minTo = Math.min(this.currentBet + this.minRaise, L.maxTo);
       }
     }
     void othersLive;
@@ -706,25 +874,29 @@ class Game {
   endStreet() {
     for (const p of this.players) if (p) { p.bet = 0; p.acted = false; p.locked = false; }
     this.emit({ t: 'collect', pot: this.pot() });
-    if (this.street === 3) return this.showdown();
+    if (this.street >= 3 && !this.moreRiver()) return this.showdown();
     const actors = this.players.filter(p => this.canAct(p));
     this.street++;
     this.currentBet = 0; this.minRaise = this.bb; this.betsThisStreet = 0; this.raises = 0; this.lastAggressor = -1;
     this.dealStreet();
     if (actors.length <= 1) { // everyone else all-in: run it out
       this.emit({ t: 'runout' });
-      while (this.street < 3) { this.street++; this.dealStreet(); }
+      while (this.street < 3 || this.moreRiver()) { this.street++; this.dealStreet(); }
       return this.showdown();
     }
     this.findNext(this.button);
     if (this.toAct < 0) this.endStreet();
   }
+  // Red River: after the river betting, a red last card brings one more card (and round)
+  moreRiver() { return this.variant === 'redriver' && this.board.length >= 5 && isRed(this.board[this.board.length - 1]) && this.deck.length >= 2; }
   dealStreet() {
     this.deck.pop(); // burn
-    const n = this.street === 1 ? 3 : 1, cards = [];
+    const n = this.street === 1 ? 3 : 1, cards = [], cards2 = [];
     for (let k = 0; k < n; k++) { const c = this.deck.pop(); this.board.push(c); cards.push(c); }
-    this.log.push({ t: 'street', street: this.street, cards });
-    this.emit({ t: 'street', street: this.street, cards });
+    if (this.board2) { this.deck.pop(); for (let k = 0; k < n; k++) { const c = this.deck.pop(); this.board2.push(c); cards2.push(c); } }
+    const e = { t: 'street', street: this.street, cards, cards2: this.board2 ? cards2 : null, red: this.variant === 'redriver' && this.street >= 3 && isRed(cards[0]) };
+    this.log.push(e);
+    this.emit(e);
   }
   refundUncalled() {
     const ps = this.players.filter(p => p && p.total > 0);
@@ -765,17 +937,33 @@ class Game {
     this.refundUncalled();
     const pots = this.buildPots();
     const live = this.players.filter(p => p && p.inHand && !p.folded);
-    for (const p of live) { p.score = evalHand(p.hole.concat(this.board)); p.shown = true; p.handName = describe(p.score); }
+    const dbl = !!this.board2;
+    for (const p of live) {
+      p.score = scoreHand(p.hole, this.board, this.variant); p.shown = true;
+      if (dbl) { p.score2 = scoreHand(p.hole, this.board2, this.variant); p.handName = describe(p.score) + ' / ' + describe(p.score2); }
+      else p.handName = describe(p.score);
+    }
     const n = this.players.length, out = [];
-    for (const pot of pots) {
-      const best = Math.max(...pot.elig.map(p => p.score));
-      const ws = pot.elig.filter(p => p.score === best);
-      const share = Math.floor(pot.amt / ws.length); let odd = pot.amt - share * ws.length;
+    const award = (amt, elig, key) => {
+      const best = Math.max(...elig.map(p => p[key]));
+      const ws = elig.filter(p => p[key] === best);
+      const share = Math.floor(amt / ws.length); let odd = amt - share * ws.length;
       // odd chips to first winner left of the button
       const ordered = ws.slice().sort((a, b) => ((this.players.indexOf(a) - this.button - 1 + n) % n) - ((this.players.indexOf(b) - this.button - 1 + n) % n));
       for (const w of ordered) { const x = share + (odd > 0 ? 1 : 0); if (odd > 0) odd--; w.stack += x; w.won += x; }
-      out.push({ amt: pot.amt, winners: ws.map(w => this.players.indexOf(w)), hand: describe(best) });
-    }
+      return { winners: ws.map(w => this.players.indexOf(w)), hand: describe(best) };
+    };
+    pots.forEach((pot, pi) => {
+      if (dbl) {
+        const h1 = Math.ceil(pot.amt / 2), h2 = pot.amt - h1;
+        const r1 = award(h1, pot.elig, 'score'), r2 = award(h2, pot.elig, 'score2');
+        out.push({ amt: h1, winners: r1.winners, hand: r1.hand, board: 1, side: pi });
+        out.push({ amt: h2, winners: r2.winners, hand: r2.hand, board: 2, side: pi });
+      } else {
+        const r = award(pot.amt, pot.elig, 'score');
+        out.push({ amt: pot.amt, winners: r.winners, hand: r.hand, side: pi });
+      }
+    });
     for (const p of this.players) if (p) { p.total = 0; p.bet = 0; p.allIn = false; }
     this.dead = 0; this.over = true; this.toAct = -1;
     const ws = new Map(); for (const p of live) if (p.won) ws.set(this.players.indexOf(p), p.won);
@@ -803,6 +991,21 @@ function effStack(g, i) {
   return Math.min(mine, mx);
 }
 
+const eqOpt = g => ({ variant: g.variant, board2: g.board2 });
+// biggest draw across the board(s)
+function gameDraw(g, hole) {
+  const d1 = drawInfo(hole, g.board, g.board2 || []);
+  if (!g.board2) return d1;
+  const d2 = drawInfo(hole, g.board2, g.board);
+  if (d2 && (!d1 || d2.outs > d1.outs)) { d2.kind += ' on board 2'; return d2; }
+  if (d1) d1.kind += ' on board 1';
+  return d1;
+}
+function madeText(g, hole) {
+  if (g.board2) return 'Board 1: ' + describe(scoreHand(hole, g.board, g.variant)).toLowerCase() + ', board 2: ' + describe(scoreHand(hole, g.board2, g.variant)).toLowerCase();
+  return describe(scoreHand(hole, g.board, g.variant));
+}
+
 /* ---------- AI ---------- */
 function aiDecide(g, i, opts) {
   opts = opts || {};
@@ -813,7 +1016,7 @@ function aiDecide(g, i, opts) {
   const call = () => L.canCheck ? { type: 'check' } : { type: 'call' };
   const eff = effStack(g, i) / bb;
   if (g.street === 0) {
-    let pct = pctOf(p.hole[0], p.hole[1]) + gauss() * prof.noise * .5;
+    let pct = prePct(p.hole) * (g.variant === 'omaha' ? .8 : 1) + gauss() * prof.noise * .5;
     const posMult = 1 + ((({ UTG: .55, 'UTG+1': .6, MP: .7, LJ: .8, HJ: .95, CO: 1.2, BTN: 1.7, SB: 1.2, BB: 1 })[pos] || 1) - 1) * prof.posAware;
     const facing = g.currentBet - p.bet;
     const raised = g.raises;
@@ -859,12 +1062,12 @@ function aiDecide(g, i, opts) {
   // postflop
   const opps = g.players.filter((q, k) => k !== i && q && q.inHand && !q.folded);
   const ranges = prof.tier >= 3 ? readRanges(g, i) : opps.map(() => 1);
-  let eq = equity(p.hole, g.board, ranges, opts.iters || 260);
+  let eq = equity(p.hole, g.board, ranges, opts.iters || (g.variant === 'omaha' ? 160 : 260), eqOpt(g));
   eq = Math.max(0, Math.min(1, eq + gauss() * prof.noise));
   const n = opps.length;
   const pot = g.pot();
   const facing = L.toCall;
-  const draw = drawInfo(p.hole, g.board);
+  const draw = gameDraw(g, p.hole);
   const strongT = n === 1 ? .66 : Math.min(.6, 1.5 / (n + 1));
   const sizeBet = f => g.limit ? 0 : g.currentBet + Math.max(bb, pot * f);
   const betSize = () => { if (prof.tier <= 2) return .35 + rand() * .9; return .5 + rand() * .3; };
@@ -889,14 +1092,15 @@ function aiDecide(g, i, opts) {
 
 /* ---------- coach ---------- */
 // Returns {best, ok:[], reason, eq, potOdds, ...}. Action names: fold, check, call, raise (bet counts as raise).
-function advise(g, i, iters) {
+function adviseCore(g, i, iters) {
   const p = g.players[i], L = g.legal(i), bb = g.bb;
   const pos = g.posName(i);
-  const cls = handClass(p.hole[0], p.hole[1]);
-  const pct = CLASS_PCT[cls];
+  const cls = handLabel(p.hole);
+  const pct = prePct(p.hole);
+  const om = g.variant === 'omaha';
   const opps = g.players.filter((q, k) => k !== i && q && q.inHand && !q.folded);
   const ranges = readRanges(g, i);
-  const eq = equity(p.hole, g.board, ranges, iters || 1500);
+  const eq = equity(p.hole, g.board, ranges, om ? Math.round((iters || 1500) * .5) : (iters || 1500), eqOpt(g));
   const pot = g.pot();
   const facing = L.toCall;
   const potOdds = facing > 0 ? facing / (pot + facing) : 0;
@@ -908,7 +1112,7 @@ function advise(g, i, iters) {
   if (g.street === 0) {
     const raised = g.raises;
     const limpers = opps.filter(q => q.pre === 'call' && g.players.indexOf(q) !== g.bbSeat).length;
-    const openT = (OPEN[pos] || .2) * (g.players.filter(Boolean).filter(q => q.inHand).length <= 6 && !['SB', 'BB', 'BTN', 'CO'].includes(pos) ? 1.25 : 1);
+    const openT = (OPEN[pos] || .2) * (g.players.filter(Boolean).filter(q => q.inHand).length <= 6 && !['SB', 'BB', 'BTN', 'CO'].includes(pos) ? 1.25 : 1) * (om ? 1.25 : 1);
     const tourShort = !g.limit && eff <= 12;
     if (raised === 0 && tourShort) {
       const posM = { BTN: 1.5, SB: 1.4, CO: 1.2, HJ: 1, LJ: .9, MP: .85, 'UTG+1': .8, UTG: .75, BB: 1.3 }[pos] || 1;
@@ -967,9 +1171,8 @@ function advise(g, i, iters) {
     return A;
   }
   // postflop
-  const score = evalHand(p.hole.concat(g.board));
-  const made = describe(score);
-  const draw = drawInfo(p.hole, g.board);
+  const made = madeText(g, p.hole);
+  const draw = gameDraw(g, p.hole);
   A.made = made; A.draw = draw;
   const n = opps.length;
   const strongT = n === 1 ? .64 : Math.min(.58, 1.5 / (n + 1));
@@ -1005,6 +1208,16 @@ function advise(g, i, iters) {
   } else {
     A.best = 'fold'; A.ok = eq >= req - .04 ? ['call'] : [];
     A.why = `You need ${fmt(potOdds)} equity to call and you have about ${fmt(eq)} with ${made.toLowerCase()}.${drawTxt} Fold.`;
+  }
+  return A;
+}
+
+function advise(g, i, iters) {
+  const A = adviseCore(g, i, iters);
+  if (g.street > 0) {
+    if (g.board2) A.why += ' Each board wins half the pot, so your equity here is your expected share of the whole pot.';
+    if (g.variant === 'redriver' && g.board.length >= 5 && isRed(g.board[g.board.length - 1])) A.why += ' The river is red, so after this round another card comes with one more round of betting. The equity above already counts it.';
+    else if (g.variant === 'redriver' && g.board.length === 4) A.why += ' If the river comes red, one more card and betting round follow.';
   }
   return A;
 }
@@ -1051,7 +1264,7 @@ function payouts(entries, seats) {
   return pct.map(x => x * pool);
 }
 
-const API = { readRanges, betsWith, RANKS, SUIT_SYM, CAT_NAMES, rand, seed, randInt, rankOf, suitOf, cardStr, cardPretty, parseCard, newDeck, evalHand, catOf, describe, handClass, ORDER, CLASS_PCT, pctOf, equity, drawInfo, PROFILES, MIXES, NAMES, OPEN, Game, rangeFor, effStack, aiDecide, advise, grade, STRUCTURES, payouts };
+const API = { VARIANTS, isRed, evalOmaha, scoreHand, bestFive, omahaPoints, omahaPct, omahaLabel, prePct, handLabel, gameDraw, madeText, readRanges, betsWith, RANKS, SUIT_SYM, CAT_NAMES, rand, seed, randInt, rankOf, suitOf, cardStr, cardPretty, parseCard, newDeck, evalHand, catOf, describe, handClass, ORDER, CLASS_PCT, pctOf, equity, drawInfo, PROFILES, MIXES, NAMES, OPEN, Game, rangeFor, effStack, aiDecide, advise, grade, STRUCTURES, payouts };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.HE = API;
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -1069,8 +1282,15 @@ const store = {
 const STAKES = [[1, 2], [2, 5], [5, 10]];
 const SKILL_COLOR = { 1: '#7cc4f2', 2: '#9fd17a', 3: '#f2c35b', 4: '#f08c4f', 5: '#ef5f6a' };
 const SPEED = { slow: 1300, normal: 800, fast: 380 };
+const VARIANT_NOTE = {
+  holdem: "Texas Hold'em: two hole cards, five on the board.",
+  omaha: 'Omaha: four hole cards, and your hand uses exactly two of them with three from the board.',
+  double: "Double Flop Hold'em: two boards dealt at once, each board wins half the pot.",
+  redriver: "Red River Hold'em: a red river brings another card and another round of betting, until a black card lands."
+};
+const streetName = s => ['Preflop', 'Flop', 'Turn', 'River'][s] || 'Red river card ' + (s - 3);
 
-let cfg = Object.assign({ mode: 'cash', limit: 'nl', stakes: '0', buyin: '100', seats: '6', mix: 'mixed', coach: 'after', speed: 'normal', struct: 'giant', lvl: '10' }, store.get('heTrainerCfg', {}));
+let cfg = Object.assign({ variant: 'holdem', mode: 'cash', limit: 'nl', stakes: '0', buyin: '100', seats: '6', mix: 'mixed', coach: 'after', speed: 'normal', struct: 'giant', lvl: '10' }, store.get('heTrainerCfg', {}));
 let stats = store.get('heTrainerStats', null) || freshStats();
 function freshStats() { return { hands: 0, vpip: 0, pfr: 0, best: 0, ok: 0, mistake: 0, preBest: 0, preN: 0, postBest: 0, postN: 0, cashNetBB: 0, tPlayed: 0, tItm: 0, tWins: 0, tBest: 0, tProfit: 0, recent: [] }; }
 function saveStats() { store.set('heTrainerStats', stats); }
@@ -1086,8 +1306,10 @@ function syncSetup() {
   let note;
   if (cfg.mode === 'cash') note = cfg.limit === 'fl'
     ? `$${sb}/$${bb} blinds, fixed bets of $${bb} before the flop and on the flop, $${bb * 2} on the turn and river, capped at four bets a street. You buy in for $${bb * (+cfg.buyin)}.`
+    : cfg.limit === 'pl' ? `$${sb}/$${bb} blinds, bet or raise up to the size of the pot. You buy in for $${bb * (+cfg.buyin)} and can top up between hands.`
     : `$${sb}/$${bb} blinds, bet any amount up to your stack. You buy in for $${bb * (+cfg.buyin)} and can top up between hands.`;
-  else { const S = HE.STRUCTURES[cfg.struct]; note = `${S.name}: ${S.stack.toLocaleString()} chips, levels go up every ${cfg.lvl} hands (half that heads-up). One table, ${cfg.seats} players${S.reentryLevels ? `, re-entry open for ${S.reentryLevels} levels` : ''}. Top ${+cfg.seats <= 6 ? 2 : 3} get paid.`; }
+  else { const S = HE.STRUCTURES[cfg.struct]; note = `${S.name}: ${S.stack.toLocaleString()} chips, levels go up every ${cfg.lvl} hands (half that heads-up). One table, ${cfg.seats} players${S.reentryLevels ? `, re-entry open for ${S.reentryLevels} levels` : ''}. Top ${+cfg.seats <= 6 ? 2 : 3} get paid.${cfg.variant === 'omaha' ? ' Omaha tournaments are pot-limit.' : ''}`; }
+  note = VARIANT_NOTE[cfg.variant] + ' ' + note;
   $('#setupNote').textContent = note;
   renderStructRef();
 }
@@ -1129,25 +1351,27 @@ function startGame() {
   // shuffle the mix so seat order varies
   const order = HE.MIXES[cfg.mix].slice(0, n - 1).sort(() => HE.rand() - .5);
   for (let k = 0; k < n - 1; k++) { const b = makeBot(used, cfg.mix, 0); b.profile = HE.PROFILES[order[k]]; players.push(b); }
-  S = { mode: cfg.mode, limit: cfg.limit === 'fl', token, used, decisions: 0, folded: false, ff: false, lastVerdict: null, advice: null, autoDeal: store.get('heAutoDeal', false) };
+  S = { mode: cfg.mode, variant: cfg.variant || 'holdem', limit: cfg.limit === 'fl', potLimit: cfg.limit === 'pl', token, used, decisions: 0, folded: false, ff: false, lastVerdict: null, advice: null, autoDeal: store.get('heAutoDeal', false) };
   if (cfg.mode === 'cash') {
     const [sb, bb] = STAKES[+cfg.stakes];
     S.sb = sb; S.bb = bb; S.buyIn = bb * (+cfg.buyin); S.invested = S.buyIn; S.startHands = stats.hands;
     for (const p of players) p.stack = p.isHero ? S.buyIn : Math.round(bb * (60 + HE.randInt(140)));
-    G = new HE.Game({ players, limit: S.limit, sb, bb, ante: 0 });
+    G = new HE.Game({ players, limit: S.limit, potLimit: S.potLimit, variant: S.variant, sb, bb, ante: 0 });
   } else {
     const ST = HE.STRUCTURES[cfg.struct];
-    S.limit = false;
+    S.limit = false; S.potLimit = S.variant === 'omaha';
     S.T = { key: cfg.struct, ST, level: 0, handsInLevel: 0, per: +cfg.lvl, entries: n, heroEntries: 1, finished: false, places: [], breaksDone: {} };
     for (const p of players) p.stack = ST.stack;
     const [sb, bb, ante] = ST.levels[0];
     S.sb = sb; S.bb = bb;
-    G = new HE.Game({ players, limit: false, sb, bb, ante });
+    G = new HE.Game({ players, limit: false, potLimit: S.potLimit, variant: S.variant, sb, bb, ante });
     stats.tPlayed++; saveStats();
   }
   G.button = HE.randInt(n);
   $('#setup').hidden = true; $('#game').hidden = false; $('#newGameBtn').hidden = false;
-  $('#feltMark').textContent = S.mode === 'cash' ? `${S.limit ? 'Limit' : 'No-limit'} Hold'em · $${S.sb}/$${S.bb}` : S.T.ST.name;
+  const vName = HE.VARIANTS[S.variant].name.replace("Texas Hold'em", "Hold'em");
+  $('#feltMark').textContent = S.mode === 'cash' ? `${S.limit ? 'Limit' : S.potLimit ? 'Pot-limit' : 'No-limit'} ${vName} · $${S.sb}/$${S.bb}` : S.T.ST.name + (S.variant === 'holdem' ? '' : ' · ' + vName);
+  document.querySelector('.brand h1').textContent = S.variant === 'holdem' ? "Texas Hold'em Trainer" : HE.VARIANTS[S.variant].name + ' Trainer';
   $('#log').innerHTML = '';
   window.scrollTo({ top: 0 });
   buildSeats();
@@ -1254,6 +1478,7 @@ function renderHole(p, mode) { // mode: 'deal' | 'show' | 'keep'
   const was = h.dataset.key || '';
   h.dataset.key = key;
   h.innerHTML = '';
+  h.classList.toggle('four', !!(p.hole && p.hole.length === 4));
   if (!p.inHand || !p.hole || !p.hole.length) return;
   if (p.folded && !p.isHero) return;
   p.hole.forEach((c, i) => {
@@ -1277,14 +1502,26 @@ function renderBet(p, animate, override) {
 }
 function renderBoard(newCards) {
   const host = $('#board');
-  const have = host.querySelectorAll('.card').length;
-  if (!G.board.length || have > G.board.length) { host.innerHTML = ''; for (let i = 0; i < 5; i++) host.appendChild(el('div', 'slot')); }
-  const slots = [...host.children];
-  G.board.forEach((c, i) => {
-    if (slots[i] && slots[i].classList.contains('card')) return;
-    const ce = cardEl(c, true, newCards ? 'flip' : '');
-    if (newCards) ce.style.animationDelay = (i - have) * 140 + 'ms';
-    host.replaceChild(ce, slots[i]);
+  const boards = G.board2 ? [G.board, G.board2] : [G.board];
+  const len = G.board.length;
+  host.classList.toggle('dbl', !!G.board2);
+  host.classList.toggle('many', !G.board2 && len > 5);
+  let rows = [...host.querySelectorAll('.brow')];
+  const have = host.querySelectorAll('.card').length / boards.length;
+  if (!len || have > len || rows.length !== boards.length) {
+    host.innerHTML = '';
+    rows = boards.map((b, bi) => { const r = el('div', 'brow'); if (boards.length > 1) r.appendChild(el('b', '', String(bi + 1))); for (let i = 0; i < 5; i++) r.appendChild(el('div', 'slot')); host.appendChild(r); return r; });
+  }
+  boards.forEach((B, bi) => {
+    const row = rows[bi];
+    const slots = [...row.querySelectorAll('.slot, .card')];
+    B.forEach((c, i) => {
+      if (slots[i] && slots[i].classList.contains('card')) return;
+      const ce = cardEl(c, true, newCards ? 'flip' : '');
+      if (G.variant === 'redriver' && i >= 4 && (c & 3) % 3 !== 0) ce.classList.add('redriv');
+      if (newCards) ce.style.animationDelay = ((i - have) * 140 + bi * 220) + 'ms';
+      if (slots[i]) row.replaceChild(ce, slots[i]); else row.appendChild(ce);
+    });
   });
 }
 function renderPot() {
@@ -1573,12 +1810,13 @@ async function playEvents(token) {
       setMsg('All-in. Cards on their backs.');
       await sleep(S.ff ? 200 : 900);
     } else if (e.t === 'street') {
-      const name = ['', 'Flop', 'Turn', 'River'][e.street];
-      logLine(`${name}: ${G.board.slice(0, e.street === 1 ? 3 : e.street + 2).map(HE.cardPretty).join(' ')}`, 'st');
+      const name = streetName(e.street);
+      const shown = e.street === 1 ? 3 : e.street + 2;
+      logLine(G.board2 ? `${name}: ${G.board.slice(0, shown).map(HE.cardPretty).join(' ')}  |  ${G.board2.slice(0, shown).map(HE.cardPretty).join(' ')}` : `${name}: ${G.board.slice(0, shown).map(HE.cardPretty).join(' ')}${e.red ? '  (red, one more card)' : ''}`, 'st');
       G.players.forEach((p, k) => { if (p.last !== 'All-in' && p.last !== 'Fold' && !(p.inHand && p.allIn)) p.last = ''; renderSeat(p, k); });
       renderBoard(true);
       renderPot();
-      setMsg(name);
+      setMsg(G.variant === 'redriver' && e.street >= 3 ? (e.red ? `${name}: red, so another card comes after this round` : `${name}: black, last card`) : name);
       await sleep(S.ff ? 150 : (e.street === 1 ? 750 : 550) + (G.players.filter(p => G.canAct(p)).length <= 1 ? 500 : 0));
     } else if (e.t === 'win') {
       await showResult(e.result, token);
@@ -1606,13 +1844,17 @@ async function showResult(R, token) {
   if (R.showdown) {
     for (const p of G.players) if (p.inHand && !p.folded) { p.shown = true; renderHole(p, 'show'); }
     await sleep(S.ff ? 200 : 650);
-    // highlight winning five for the main pot
-    const main = R.pots[R.pots.length - 1] && R.pots[0];
-    const w0 = G.players[main.winners[0]];
-    const five = bestFive(w0.hole.concat(G.board));
+    // highlight winning five for the main pot (each board in Double Flop)
     document.querySelectorAll('#board .card, .seat .hole .card').forEach(c => c.classList.add('dim'));
-    document.querySelectorAll('#board .card').forEach(c => { if (five.includes(+c.dataset.c)) { c.classList.remove('dim'); c.classList.add('hi'); } });
-    w0._seat.querySelectorAll('.hole .card').forEach(c => { c.classList.remove('dim'); if (five.includes(+c.dataset.c)) c.classList.add('hi'); });
+    const mains = R.pots.filter(pt => !pt.side);
+    for (const main of mains) {
+      const w0 = G.players[main.winners[0]];
+      const B = main.board === 2 ? G.board2 : G.board;
+      const five = HE.bestFive(w0.hole, B, G.variant);
+      const rowSel = G.board2 ? `#board .brow:nth-child(${main.board === 2 ? 2 : 1}) .card` : '#board .card';
+      document.querySelectorAll(rowSel).forEach(c => { if (five.includes(+c.dataset.c)) { c.classList.remove('dim'); c.classList.add('hi'); } });
+      w0._seat.querySelectorAll('.hole .card').forEach(c => { c.classList.remove('dim'); if (five.includes(+c.dataset.c)) c.classList.add('hi'); });
+    }
     for (const p of G.players) if (p.shown) renderSeat(p, G.players.indexOf(p));
   }
   // pot to winners
@@ -1628,7 +1870,7 @@ async function showResult(R, token) {
   }
   pc.style.visibility = 'hidden';
   const txt = R.showdown
-    ? R.pots.map((pt, i) => `${pt.winners.map(s => G.players[s].isHero ? 'You' : G.players[s].name).join(' and ')} ${pt.winners.length > 1 ? 'split' : (G.players[pt.winners[0]].isHero ? 'win' : 'wins')} ${R.pots.length > 1 ? (i === 0 ? 'the main pot ' : 'a side pot ') : ''}${money(pt.amt)} with ${pt.hand.toLowerCase()}`).join(' · ')
+    ? potLines(R).join(' · ')
     : `${winners[0].isHero ? 'You win' : winners[0].name + ' wins'} ${money(R.winners[0].amt)}${G.board.length ? '' : ' before the flop'}`;
   const heroWon = winners.includes(me);
   setMsg(txt, heroWon ? 'win' : (me.vol || me.total || !me.folded ? (me.won ? '' : (me.inHand && (S.folded ? '' : 'lose'))) : ''));
@@ -1637,6 +1879,21 @@ async function showResult(R, token) {
   G.players.forEach((p, k) => renderSeat(p, k));
   renderMeters();
   if (heroWon && R.winners.find(w => w.seat === HERO).amt >= G.bb * 40) confetti(40);
+}
+function potLines(R) {
+  const sides = R.pots.some(q => q.side);
+  const who = ws => ws.map(s => G.players[s].isHero ? 'You' : G.players[s].name).join(' and ');
+  const verb = (ws, one) => ws.length > 1 ? 'split' : (G.players[ws[0]].isHero ? one : one + 's');
+  const potName = pt => sides ? (pt.side ? 'a side pot ' : 'the main pot ') : '';
+  const out = [];
+  for (let k = 0; k < R.pots.length; k++) {
+    const pt = R.pots[k], nx = R.pots[k + 1];
+    if (pt.board === 1 && nx && nx.board === 2 && nx.side === pt.side && pt.winners.join() === nx.winners.join()) {
+      out.push(`${who(pt.winners)} ${verb(pt.winners, 'scoop')} ${potName(pt)}${money(pt.amt + nx.amt)} with ${pt.hand.toLowerCase()} and ${nx.hand.toLowerCase()}`); k++; continue;
+    }
+    out.push(`${who(pt.winners)} ${verb(pt.winners, 'win')} ${pt.board ? 'board ' + pt.board + (sides ? (pt.side ? ' (side pot) ' : ' (main pot) ') : ' ') : potName(pt)}${money(pt.amt)} with ${pt.hand.toLowerCase()}`);
+  }
+  return out;
 }
 function bestFive(cards) {
   let best = -1, bestSet = [];
@@ -1669,7 +1926,7 @@ function gradeHero(act) {
   S.lastVerdict = { g, did, why, word: actWord(A) };
   stats[g]++;
   if (G.street === 0) { stats.preN++; if (g !== 'mistake') stats.preBest++; } else { stats.postN++; if (g !== 'mistake') stats.postBest++; }
-  if (g === 'mistake') { stats.recent.unshift(`${['Preflop', 'Flop', 'Turn', 'River'][G.street]}, ${A.cls}: you ${did}; better to ${actWord(A).toLowerCase()}.`); stats.recent = stats.recent.slice(0, 8); }
+  if (g === 'mistake') { stats.recent.unshift(`${G.variant !== 'holdem' ? HE.VARIANTS[G.variant].short + ', ' : ''}${streetName(G.street)}, ${A.cls}: you ${did}; better to ${actWord(A).toLowerCase()}.`); stats.recent = stats.recent.slice(0, 8); }
   saveStats();
   renderCoach('done'); renderMeters(); renderStats();
 }
@@ -1818,7 +2075,10 @@ function renderChart() {
   ['UTG', 'MP', 'HJ', 'CO', 'BTN', 'SB', 'BB'].forEach(p => { const b = el('button', '', p); b.setAttribute('aria-pressed', String(p === chartPos)); b.onclick = () => { chartPos = p; renderChart(); }; segs.appendChild(b); });
   const C = $('#chart'); C.innerHTML = '';
   const R = 'AKQJT98765432';
-  const me = G && G.players[HERO] && G.players[HERO].hole && G.players[HERO].hole.length ? HE.handClass(G.players[HERO].hole[0], G.players[HERO].hole[1]) : '';
+  const om = (S ? S.variant : cfg.variant) === 'omaha';
+  $('#chartNote').hidden = !om;
+  $('#chartNote').textContent = om ? 'This chart is for the two-card games. In Omaha the coach ranks your four cards by pairs, suits (double-suited is best: two of one suit and two of another), how connected they are, and high cards, then uses a slightly wider range than in Hold\'em. Your hand label shows the shape, like "AKQJ double-suited".' : '';
+  const me = G && G.players[HERO] && G.players[HERO].hole && G.players[HERO].hole.length === 2 ? HE.handClass(G.players[HERO].hole[0], G.players[HERO].hole[1]) : '';
   const openT = HE.OPEN[chartPos] || 0;
   for (let i = 0; i < 13; i++) for (let j = 0; j < 13; j++) {
     const cls = i === j ? R[i] + R[j] : i < j ? R[i] + R[j] + 's' : R[j] + R[i] + 'o';
