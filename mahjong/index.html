@@ -1,0 +1,1858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mahjong Trainer</title>
+<meta name="claude:search" content="A four-player mahjong trainer with Hong Kong, Riichi and American-style rules. You play against three computer opponents on a moss-green felt table while a coach rail grades every discard by tile efficiency, explains calls, furiten and scoring, and tracks accuracy. Includes faan, yaku and house-card references and a tile guide.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Casino">
+<meta name="theme-color" content="#120a16">
+<style>html{min-height:100%;height:100%}</style>
+<style>
+/* Layout: a moss-green felt table (three opponents around four discard ponds, your hand at the bottom) with the coach as a side rail; the strategy reference sits under both. Sibling to the other casino trainers. */
+:root {
+  --felt: #46562a;
+  --felt-deep: #141a0c;
+  --rail: #0d100a;
+  --panel: #161b12;
+  --panel-2: #20281a;
+  --line: #333f28;
+  --brass: #d9ae5c;
+  --brass-dim: #9d7d43;
+  --ivory: #f5efe1;
+  --text: #e8e9e1;
+  --muted: #a3ab96;
+  --good: #63d196;
+  --bad: #f07563;
+  --warn: #f2bd57;
+  --even: #8fb7f0;
+  --f-display: "Gloock", "Georgia", "Times New Roman", serif;
+  --f-body: "Instrument Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { background: var(--rail); }
+body { margin: 0; color: var(--text); font-family: var(--f-body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px 40px; }
+button, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:focus-visible, select:focus-visible, .mt:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+.wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 16px; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.brand { display: flex; align-items: baseline; gap: 10px; margin-right: auto; flex-wrap: wrap; }
+.brand h1 { font-family: var(--f-display); font-weight: 400; font-size: 1.6rem; margin: 0; letter-spacing: .01em; color: var(--ivory); }
+.brand span { color: var(--muted); font-size: .85rem; }
+.meters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.meter { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; display: grid; line-height: 1.2; }
+.meter b { font-family: var(--f-mono); font-weight: 600; font-size: 1rem; font-variant-numeric: tabular-nums; color: var(--ivory); }
+.meter small { font-size: .68rem; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); }
+.seg { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 2px; }
+.seg button { border: none; background: transparent; padding: 7px 14px; border-radius: 7px; color: var(--muted); font-weight: 600; }
+.seg button[aria-pressed="true"] { background: var(--brass); color: #231a06; }
+.btn-ghost { background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; color: var(--text); }
+.btn-ghost:hover { border-color: var(--brass-dim); }
+.settings { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px 16px; }
+.settings label { display: grid; gap: 4px; font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.settings select { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 7px 8px; text-transform: none; letter-spacing: 0; font-size: .92rem; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
+@media (max-width: 980px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+.table { position: relative; border-radius: 26px 26px 18px 18px; min-width: 0;
+  background: radial-gradient(ellipse 90% 70% at 50% 30%, #5f7139 0%, var(--felt) 45%, var(--felt-deep) 100%);
+  box-shadow: inset 0 0 0 10px #15110d, inset 0 0 0 12px #5a3a26, inset 0 0 60px rgba(0,0,0,.45);
+  padding: 22px clamp(12px, 2.4vw, 26px) 20px; }
+.coach { display: grid; gap: 12px; min-width: 0; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; min-width: 0; }
+.panel h2 { font-family: var(--f-display); font-weight: 400; font-size: 1.15rem; margin: 0 0 8px; color: var(--ivory); }
+.panel p { margin: 0 0 8px; }
+.subtle { color: var(--muted); font-size: .86rem; }
+.grade { display: inline-block; font-weight: 700; font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; padding: 2px 8px; border-radius: 5px; margin-bottom: 6px; }
+.grade.best { background: rgba(99,209,150,.18); color: var(--good); }
+.grade.good { background: rgba(143,183,240,.18); color: var(--even); }
+.grade.slow { background: rgba(242,189,87,.18); color: var(--warn); }
+.grade.back, .grade.risky { background: rgba(240,117,99,.18); color: var(--bad); }
+.dt { width: 100%; border-collapse: collapse; font-size: .84rem; }
+.dt th { text-align: left; font-size: .66rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; padding: 2px 4px; }
+.dt td { padding: 4px; border-top: 1px solid var(--line); vertical-align: middle; }
+.dt td.n { font-family: var(--f-mono); text-align: right; white-space: nowrap; }
+.dt tr.me td { background: rgba(217,174,92,.1); }
+.dt .accw { display: flex; gap: 6px; align-items: center; } .dt .accw b { font-family: var(--f-mono); min-width: 2ch; text-align: right; color: var(--ivory); }
+.dt .acc { display: flex; flex-wrap: wrap; gap: 1px; --w: 14px; }
+.dt .t1 { --w: 24px; }
+.danger { display: inline-block; width: 44px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.1); position: relative; vertical-align: middle; }
+.danger i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; }
+.lines { display: grid; gap: 6px; }
+.cl { display: grid; gap: 2px; padding: 6px 8px; border-radius: 8px; background: var(--panel-2); }
+.cl .tx { font-family: var(--f-mono); font-weight: 600; letter-spacing: .04em; font-size: .9rem; }
+.cl small { color: var(--muted); }
+.ga { color: #3fbf7a; } .gb { color: #f06a5e; } .gc { color: #6aa2f5; } .gn { color: var(--ivory); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stats div { background: var(--panel-2); border-radius: 8px; padding: 6px 8px; display: grid; }
+.stats b { font-family: var(--f-mono); color: var(--ivory); font-size: 1.05rem; }
+.stats small { color: var(--muted); font-size: .66rem; text-transform: uppercase; letter-spacing: .08em; }
+.misses { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; font-size: .84rem; }
+.misses li { background: var(--panel-2); border-radius: 8px; padding: 6px 8px; }
+.ref { display: grid; gap: 12px; }
+.ref .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.ref .tabs button { border: 1px solid var(--line); background: var(--panel); padding: 7px 14px; border-radius: 8px; color: var(--muted); font-weight: 600; }
+.ref .tabs button[aria-selected="true"] { color: #231a06; background: var(--brass); border-color: var(--brass); }
+.refgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; align-items: start; }
+.ref h3 { font-family: var(--f-display); font-weight: 400; font-size: 1.1rem; margin: 0 0 6px; color: var(--ivory); }
+.ref ul { margin: 0; padding-left: 18px; } .ref li { margin: 3px 0; }
+.ref table { width: 100%; border-collapse: collapse; font-size: .86rem; }
+.ref td, .ref th { padding: 4px 6px; border-top: 1px solid var(--line); text-align: left; }
+.ref td.n { font-family: var(--f-mono); text-align: right; white-space: nowrap; }
+.ref .now td { background: rgba(217,174,92,.14); }
+.tiles { display: flex; flex-wrap: wrap; gap: 3px; --w: 26px; }
+.cardsec h4 { margin: 10px 0 4px; font-size: .74rem; text-transform: uppercase; letter-spacing: .12em; color: var(--brass); }
+.cardrow { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: baseline; padding: 4px 0; border-top: 1px solid var(--line); }
+.cardrow .tx { font-family: var(--f-mono); font-weight: 600; letter-spacing: .05em; }
+.cardrow small { color: var(--muted); display: block; font-size: .76rem; }
+.cardrow .v { font-family: var(--f-mono); }
+.cardrow .xc { font-size: .72rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><h1>Mahjong Trainer</h1><span>Hong Kong, Riichi and American rules. Get coached on every discard.</span></div>
+    <div class="seg" role="group" aria-label="Rule set" id="ruleSeg">
+      <button type="button" data-r="hk">Hong Kong</button><button type="button" data-r="riichi">Riichi</button><button type="button" data-r="am">American</button>
+    </div>
+    <div class="meters">
+      <div class="meter"><small>Discard accuracy</small><b id="mAcc">–</b></div>
+      <div class="meter"><small>Hands won</small><b id="mWin">0 / 0</b></div>
+      <button type="button" class="btn-ghost" id="setBtn" aria-expanded="false">Settings</button>
+    </div>
+  </header>
+  <section class="settings" id="settings" hidden aria-label="Trainer settings">
+    <label>Coach<select id="optCoach"><option value="after">Grade after each discard</option><option value="before">Show the best tile before I play</option></select></label>
+    <label>Speed<select id="optSpeed"><option value="normal">Normal</option><option value="fast">Fast</option><option value="slow">Slow</option></select></label>
+    <label>Discard with<select id="optTap"><option value="two">Tap, then tap again</option><option value="one">One tap</option></select></label>
+    <label>Tile corner numbers<select id="optIndex"><option value="on">Show</option><option value="off">Hide</option></select></label>
+    <label>Hong Kong minimum<select id="optFaan"><option value="3">3 faan (standard)</option><option value="1">1 faan</option><option value="0">No minimum (chicken hand)</option></select></label>
+    <label>Riichi red fives<select id="optRed"><option value="on">On (one red 5 per suit)</option><option value="off">Off</option></select></label>
+    <label>Riichi opponents<select id="optDef"><option value="on">Defend against riichi</option><option value="off">Push every hand</option></select></label>
+    <label>Stats<button type="button" class="btn-ghost" id="resetStats">Reset this rule set</button></label>
+  </section>
+  <div class="layout">
+    <section class="table" aria-label="Mahjong table"><div id="tableRoot"></div></section>
+    <aside class="coach" aria-label="Coach">
+      <div class="panel" id="coachNow"></div>
+      <div class="panel" id="coachLast"></div>
+      <div class="panel" id="coachStats"></div>
+      <div class="panel" id="coachMisses"></div>
+    </aside>
+  </div>
+  <section class="ref" aria-label="Strategy reference">
+    <div class="tabs" role="tablist" id="refTabs"></div>
+    <div id="refBody"></div>
+  </section>
+</div>
+<script>/* Mahjong engine: tiles, wall, three rule sets (Hong Kong, Riichi, American-style card), hand analysis,
+   scoring, AI opponents and an async hand loop. DOM-free so it runs in node for simulation.
+   Tile types: 0-8 characters (m), 9-17 dots (p), 18-26 bamboo (s), 27-30 winds E S W N,
+   31 white dragon, 32 green dragon, 33 red dragon, 34-37 flowers 1-4, 38-41 seasons 1-4, 42 joker. */
+(function (root) {
+  'use strict';
+  const MJ = {};
+  const JOKER = 42;
+  const isSuit = (t) => t < 27;
+  const suitOf = (t) => Math.floor(t / 9);
+  const numOf = (t) => (t % 9) + 1;
+  const isHonor = (t) => t >= 27 && t < 34;
+  const isWind = (t) => t >= 27 && t <= 30;
+  const isDragon = (t) => t >= 31 && t <= 33;
+  const isTerm = (t) => t < 27 && (t % 9 === 0 || t % 9 === 8);
+  const isTH = (t) => isHonor(t) || isTerm(t);
+  const isFlower = (t) => t >= 34 && t <= 41;
+  const WINDS = ['East', 'South', 'West', 'North'];
+  const SUITN = ['Characters', 'Dots', 'Bamboo'];
+  const SUITA = ['Craks', 'Dots', 'Bams'];
+  const FLOWERN = ['Plum', 'Orchid', 'Chrysanthemum', 'Bamboo', 'Spring', 'Summer', 'Autumn', 'Winter'];
+  function tileName(t, rules) {
+    if (t === JOKER) return 'Joker';
+    if (isFlower(t)) return rules === 'am' ? 'Flower' : FLOWERN[t - 34];
+    if (t < 27) return numOf(t) + ' ' + (rules === 'am' ? SUITA : SUITN)[suitOf(t)];
+    if (isWind(t)) return WINDS[t - 27];
+    return rules === 'am' ? ['Soap (White)', 'Green Dragon', 'Red Dragon'][t - 31] : ['White Dragon', 'Green Dragon', 'Red Dragon'][t - 31];
+  }
+  function tileCode(t) {
+    if (t === JOKER) return 'J';
+    if (isFlower(t)) return (t < 38 ? 'F' : 'S') + (((t - 34) % 4) + 1);
+    if (t < 27) return numOf(t) + 'mps'[suitOf(t)];
+    return ['E', 'S', 'W', 'N', 'Wh', 'Gr', 'Rd'][t - 27];
+  }
+  const shuffle = (a, rng) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const x = a[i]; a[i] = a[j]; a[j] = x; } return a; };
+  const defaultRng = () => Math.random();
+
+  function buildWall(rules, opts, rng) {
+    const w = []; let id = 0;
+    for (let t = 0; t < 34; t++) for (let k = 0; k < 4; k++) w.push({ id: id++, t, red: rules === 'riichi' && opts.red !== false && k === 0 && (t === 4 || t === 13 || t === 22) });
+    if (rules !== 'riichi') for (let t = 34; t < 42; t++) w.push({ id: id++, t, red: false });
+    if (rules === 'am') for (let k = 0; k < 8; k++) w.push({ id: id++, t: JOKER, red: false });
+    return shuffle(w, rng);
+  }
+  const counts = (tiles) => { const c = new Array(43).fill(0); for (const x of tiles) c[x.t]++; return c; };
+
+  // ---------------- shanten ----------------
+  function stdShanten(c, open) {
+    let best = 8;
+    const rec = (i, m, t, p) => {
+      if (best === -1) return;
+      while (i < 34 && !c[i]) i++;
+      if (i === 34) {
+        const mm = m + open; let tt = t; if (mm + tt > 4) tt = 4 - mm;
+        const s = 8 - 2 * mm - tt - p; if (s < best) best = s; return;
+      }
+      const sq = i < 27 && i % 9 <= 6;
+      if (c[i] >= 3) { c[i] -= 3; rec(i, m + 1, t, p); c[i] += 3; }
+      if (sq && c[i + 1] && c[i + 2]) { c[i]--; c[i + 1]--; c[i + 2]--; rec(i, m + 1, t, p); c[i]++; c[i + 1]++; c[i + 2]++; }
+      if (c[i] >= 2) { c[i] -= 2; if (!p) rec(i, m, t, 1); rec(i, m, t + 1, p); c[i] += 2; }
+      if (i < 27 && i % 9 <= 7 && c[i + 1]) { c[i]--; c[i + 1]--; rec(i, m, t + 1, p); c[i]++; c[i + 1]++; }
+      if (sq && c[i + 2]) { c[i]--; c[i + 2]--; rec(i, m, t + 1, p); c[i]++; c[i + 2]++; }
+      c[i]--; rec(i + (c[i] ? 0 : 1), m, t, p); c[i]++;
+    };
+    rec(0, 0, 0, 0);
+    return best;
+  }
+  function chiitoiShanten(c) { let p = 0, k = 0; for (let i = 0; i < 34; i++) { if (c[i] >= 1) k++; if (c[i] >= 2) p++; } return 6 - p + Math.max(0, 7 - k); }
+  const TH = [0, 8, 9, 17, 18, 26, 27, 28, 29, 30, 31, 32, 33];
+  function kokushiShanten(c) { let k = 0, pr = 0; for (const t of TH) { if (c[t]) k++; if (c[t] >= 2) pr = 1; } return 13 - k - pr; }
+  function shanten(c, open, rules) {
+    let s = stdShanten(c, open);
+    if (open === 0 && rules !== 'am') {
+      s = Math.min(s, kokushiShanten(c));
+      if (rules === 'riichi') s = Math.min(s, chiitoiShanten(c));
+    }
+    return s;
+  }
+  function waitsOf(c, open, rules) {
+    const out = [];
+    for (let t = 0; t < 34; t++) { if (c[t] >= 4) continue; c[t]++; if (shanten(c, open, rules) === -1) out.push(t); c[t]--; }
+    return out;
+  }
+
+  // ---------------- decomposition ----------------
+  function decomps(c) {
+    const out = []; const ms = [];
+    const rec = (i, p) => {
+      while (i < 34 && !c[i]) i++;
+      if (i === 34) { out.push({ pair: p, sets: ms.slice() }); return; }
+      if (c[i] >= 3) { c[i] -= 3; ms.push({ k: 'pung', t: i, open: false }); rec(i, p); ms.pop(); c[i] += 3; }
+      if (i < 27 && i % 9 <= 6 && c[i + 1] && c[i + 2]) { c[i]--; c[i + 1]--; c[i + 2]--; ms.push({ k: 'chow', t: i, open: false }); rec(i, p); ms.pop(); c[i]++; c[i + 1]++; c[i + 2]++; }
+    };
+    for (let p = 0; p < 34; p++) if (c[p] >= 2) { c[p] -= 2; rec(0, p); c[p] += 2; }
+    return out;
+  }
+  // which group the winning tile completes
+  function placements(d, w) {
+    const out = [];
+    if (d.pair === w) out.push({ g: -1, wait: 'tanki' });
+    d.sets.forEach((s, i) => {
+      if (s.k === 'pung' && s.t === w) out.push({ g: i, wait: 'shanpon' });
+      if (s.k === 'chow' && w >= s.t && w <= s.t + 2) {
+        let wait = 'ryanmen';
+        if (w === s.t + 1) wait = 'kanchan';
+        else if (w === s.t && s.t % 9 === 6) wait = 'penchan';
+        else if (w === s.t + 2 && s.t % 9 === 0) wait = 'penchan';
+        out.push({ g: i, wait });
+      }
+    });
+    return out;
+  }
+  function meldSets(melds) {
+    return melds.map((m) => ({ k: m.kind === 'chi' ? 'chow' : (m.kind === 'pon' ? 'pung' : 'kong'), t: m.t, open: m.kind !== 'ankan' }));
+  }
+  const setTiles = (s) => (s.k === 'chow' ? [s.t, s.t + 1, s.t + 2] : [s.t]);
+
+  // ---------------- Hong Kong scoring ----------------
+  const HK_UNITS = [1, 2, 4, 8, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384];
+  function scoreHK(x) {
+    // x: {c (closed counts incl. win tile), melds, win, tsumo, seat, round, flowers, last, rinshan, chankan, heaven, earth}
+    const menzen = x.melds.every((m) => m.kind === 'ankan');
+    const msets = meldSets(x.melds);
+    const cands = [];
+    const common = [];
+    if (x.tsumo) common.push(['Self-drawn', 1]);
+    if (menzen) common.push(['Concealed hand', 1]);
+    const fl = x.flowers || [];
+    if (!fl.length) common.push(['No flowers', 1]);
+    else {
+      const f = fl.filter((t) => t < 38).length, s = fl.filter((t) => t >= 38).length;
+      if (f === 4) common.push(['All four flowers', 2]); else if (fl.includes(34 + x.seat)) common.push(['Seat flower', 1]);
+      if (s === 4) common.push(['All four seasons', 2]); else if (fl.includes(38 + x.seat)) common.push(['Seat season', 1]);
+    }
+    if (x.last) common.push([x.tsumo ? 'Last tile of the wall' : 'Last discard', 1]);
+    if (x.rinshan) common.push(['Win on kong replacement', 1]);
+    if (x.chankan) common.push(['Robbing the kong', 1]);
+    const limitOf = (name) => ({ items: [[name, 13]], faan: 13, limit: name });
+    if (x.heaven) cands.push(limitOf('Heavenly hand'));
+    if (x.earth) cands.push(limitOf('Earthly hand'));
+    if (!x.melds.length && kokushiShanten(x.c) === -1) cands.push(limitOf('Thirteen orphans'));
+    for (const d of decomps(x.c.slice(0, 34))) {
+      for (const pl of placements(d, x.win)) {
+        const sets = d.sets.map((s, i) => ({ ...s, open: (!x.tsumo && i === pl.g && s.k === 'pung') })).concat(msets);
+        const items = common.slice();
+        let limit = null;
+        const pungs = sets.filter((s) => s.k !== 'chow');
+        const allT = [].concat(...sets.map(setTiles), [d.pair]);
+        const suits = new Set(allT.filter(isSuit).map(suitOf));
+        const hon = allT.some(isHonor);
+        const concealedP = pungs.filter((s) => !s.open).length;
+        const kongs = sets.filter((s) => s.k === 'kong').length;
+        if (pungs.length === 0) items.push(['All chows', 1]);
+        if (pungs.length === 4) items.push(concealedP === 4 ? ['Four concealed pungs', 8] : ['All pungs', 3]);
+        if (suits.size === 0) limit = 'All honors';
+        else if (suits.size === 1 && hon) items.push(['Mixed one suit', 3]);
+        else if (suits.size === 1) items.push(['Full flush', 7]);
+        const dp = pungs.filter((s) => isDragon(s.t)).length;
+        if (dp === 3) items.push(['Great three dragons', 8]);
+        else if (dp === 2 && isDragon(d.pair)) items.push(['Small three dragons', 5]);
+        else pungs.filter((s) => isDragon(s.t)).forEach((s) => items.push([tileName(s.t) + ' pung', 1]));
+        const wp = pungs.filter((s) => isWind(s.t)).length;
+        if (wp === 4) limit = 'Great four winds';
+        else if (wp === 3 && isWind(d.pair)) items.push(['Small four winds', 6]);
+        else {
+          if (pungs.some((s) => s.t === 27 + x.seat)) items.push(['Seat wind pung', 1]);
+          if (pungs.some((s) => s.t === 27 + x.round)) items.push(['Prevailing wind pung', 1]);
+        }
+        if (allT.every(isTH)) { if (!hon) limit = 'All terminals'; else if (suits.size) items.push(['Mixed orphans', 1]); }
+        if (kongs === 4) limit = 'Four kongs';
+        if (menzen && suits.size === 1 && !hon && !x.melds.length) {
+          const s0 = [...suits][0] * 9; const base = [3, 1, 1, 1, 1, 1, 1, 1, 3];
+          if (base.every((n, i) => x.c[s0 + i] >= n)) limit = 'Nine gates';
+        }
+        let res;
+        if (limit) res = limitOf(limit);
+        else { let f = items.reduce((a, it) => a + it[1], 0); res = { items, faan: Math.min(13, f), limit: f >= 13 ? 'Limit' : null }; }
+        res.wait = pl.wait;
+        cands.push(res);
+      }
+    }
+    if (!cands.length) return null;
+    cands.sort((a, b) => b.faan - a.faan);
+    const r = cands[0];
+    r.units = HK_UNITS[r.faan];
+    return r;
+  }
+
+  // ---------------- Riichi scoring ----------------
+  const doraNext = (t) => (t < 27 ? suitOf(t) * 9 + (t % 9 + 1) % 9 : t <= 30 ? 27 + (t - 27 + 1) % 4 : 31 + (t - 31 + 1) % 3);
+  const LIMITS = [[13, 8000, 'Yakuman'], [11, 6000, 'Sanbaiman'], [8, 4000, 'Baiman'], [6, 3000, 'Haneman'], [5, 2000, 'Mangan']];
+  const up100 = (n) => Math.ceil(n / 100) * 100;
+  function riichiBase(han, fu) {
+    for (const [h, b, n] of LIMITS) if (han >= h) return { base: b, name: n };
+    const b = fu * Math.pow(2, han + 2);
+    if (b >= 2000) return { base: 2000, name: 'Mangan' };
+    return { base: b, name: '' };
+  }
+  function scoreRiichi(x) {
+    // x: {c, melds, win, tsumo, seat, round, riichi, dbl, ippatsu, last, rinshan, chankan, heaven, earth, dora:[ind], ura:[ind], reds, allTiles(types incl melds)}
+    const menzen = x.melds.every((m) => m.kind === 'ankan');
+    const msets = meldSets(x.melds);
+    const sit = [];
+    if (x.dbl) sit.push(['Double riichi', 2]); else if (x.riichi) sit.push(['Riichi', 1]);
+    if (x.ippatsu) sit.push(['Ippatsu', 1]);
+    if (menzen && x.tsumo) sit.push(['Menzen tsumo', 1]);
+    if (x.last) sit.push(x.tsumo ? ['Haitei (last tile)', 1] : ['Houtei (last discard)', 1]);
+    if (x.rinshan) sit.push(['Rinshan kaihou', 1]);
+    if (x.chankan) sit.push(['Chankan', 1]);
+    const all = x.allTiles; // types incl. meld tiles and win tile
+    const allSimple = all.every((t) => !isTH(t));
+    const suits = new Set(all.filter(isSuit).map(suitOf));
+    const hon = all.some(isHonor);
+    let doraN = 0; for (const ind of x.dora) { const d = doraNext(ind); doraN += all.filter((t) => t === d).length; }
+    let uraN = 0; if (x.riichi) for (const ind of x.ura) { const d = doraNext(ind); uraN += all.filter((t) => t === d).length; }
+    const flushY = () => { if (suits.size === 1 && !hon) return ['Chinitsu (full flush)', menzen ? 6 : 5]; if (suits.size === 1 && hon) return ['Honitsu (half flush)', menzen ? 3 : 2]; return null; };
+    const yakumanCommon = [];
+    if (x.heaven) yakumanCommon.push('Tenhou');
+    if (x.earth) yakumanCommon.push('Chiihou');
+    if (all.every(isHonor)) yakumanCommon.push('Tsuuiisou (all honors)');
+    if (all.every(isTerm)) yakumanCommon.push('Chinroutou (all terminals)');
+    if (all.every((t) => [19, 20, 21, 23, 25, 32].includes(t))) yakumanCommon.push('Ryuuiisou (all green)');
+    const cands = [];
+    const finish = (yaku, fu, ym, wait) => {
+      if (ym.length) { const n = ym.length; return { yaku: ym.map((y) => [y, 13]), han: 13 * n, fu: 0, yakuman: n, base: 8000 * n, name: n > 1 ? n + 'x Yakuman' : 'Yakuman', dora: 0, wait }; }
+      const yh = yaku.reduce((a, y) => a + y[1], 0);
+      if (!yh) return null;
+      const list = yaku.slice();
+      if (doraN) list.push(['Dora', doraN]);
+      if (x.reds) list.push(['Red five', x.reds]);
+      if (uraN) list.push(['Ura dora', uraN]);
+      const han = yh + doraN + (x.reds || 0) + uraN;
+      const b = riichiBase(han, fu);
+      return { yaku: list, han, fu, base: b.base, name: b.name, wait };
+    };
+    // kokushi
+    if (!x.melds.length && kokushiShanten(x.c) === -1) cands.push(finish([], 0, ['Kokushi musou (thirteen orphans)'].concat(yakumanCommon.filter((y) => /Tenhou|Chiihou/.test(y))), 'kokushi'));
+    // chiitoitsu
+    if (!x.melds.length && chiitoiShanten(x.c) === -1) {
+      const y = sit.slice(); y.push(['Chiitoitsu (seven pairs)', 2]);
+      if (allSimple) y.push(['Tanyao (all simples)', 1]);
+      if (all.every(isTH)) y.push(['Honroutou', 2]);
+      const f = flushY(); if (f) y.push(f);
+      const ym = yakumanCommon.filter((s) => /Tenhou|Chiihou|Tsuuiisou/.test(s));
+      cands.push(finish(y, 25, ym, 'tanki'));
+    }
+    for (const d of decomps(x.c.slice(0, 34))) {
+      for (const pl of placements(d, x.win)) {
+        const closed = d.sets.map((s, i) => ({ ...s, open: !x.tsumo && i === pl.g && s.k === 'pung' }));
+        const sets = closed.concat(msets);
+        const y = sit.slice(); const ym = yakumanCommon.slice();
+        const pungs = sets.filter((s) => s.k !== 'chow');
+        const chows = sets.filter((s) => s.k === 'chow');
+        const valuePair = (t) => isDragon(t) || t === 27 + x.seat || t === 27 + x.round;
+        const pinfu = menzen && chows.length === 4 && !valuePair(d.pair) && pl.wait === 'ryanmen';
+        if (pinfu) y.push(['Pinfu', 1]);
+        if (allSimple) y.push(['Tanyao (all simples)', 1]);
+        if (menzen) {
+          const cc = {}; closed.filter((s) => s.k === 'chow').forEach((s) => (cc[s.t] = (cc[s.t] || 0) + 1));
+          const pairs = Object.values(cc).reduce((a, n) => a + Math.floor(n / 2), 0);
+          if (pairs === 2) y.push(['Ryanpeikou', 3]); else if (pairs === 1) y.push(['Iipeikou', 1]);
+        }
+        pungs.forEach((s) => {
+          if (isDragon(s.t)) y.push(['Yakuhai: ' + tileName(s.t), 1]);
+          if (s.t === 27 + x.seat) y.push(['Yakuhai: seat wind', 1]);
+          if (s.t === 27 + x.round) y.push(['Yakuhai: round wind', 1]);
+        });
+        for (let n = 0; n < 7; n++) if ([0, 1, 2].every((su) => chows.some((s) => s.t === su * 9 + n))) { y.push(['Sanshoku doujun', menzen ? 2 : 1]); break; }
+        for (let su = 0; su < 3; su++) if ([0, 3, 6].every((n) => chows.some((s) => s.t === su * 9 + n))) { y.push(['Ittsu (straight)', menzen ? 2 : 1]); break; }
+        const groupsTH = sets.every((s) => setTiles(s).some(isTH)) && isTH(d.pair);
+        if (groupsTH && chows.length) {
+          if (hon) y.push(['Chanta', menzen ? 2 : 1]); else y.push(['Junchan', menzen ? 3 : 2]);
+        }
+        if (pungs.length === 4) y.push(['Toitoi (all pungs)', 2]);
+        const conP = pungs.filter((s) => !s.open).length;
+        if (conP === 4) ym.push('Suuankou (four concealed pungs)'); else if (conP === 3) y.push(['Sanankou', 2]);
+        for (let n = 0; n < 9; n++) if ([0, 1, 2].every((su) => pungs.some((s) => s.t === su * 9 + n))) { y.push(['Sanshoku doukou', 2]); break; }
+        const kongs = sets.filter((s) => s.k === 'kong').length;
+        if (kongs === 4) ym.push('Suukantsu (four kongs)'); else if (kongs === 3) y.push(['Sankantsu', 2]);
+        const dp = pungs.filter((s) => isDragon(s.t)).length;
+        if (dp === 3) ym.push('Daisangen (big three dragons)'); else if (dp === 2 && isDragon(d.pair)) y.push(['Shousangen', 2]);
+        const wp = pungs.filter((s) => isWind(s.t)).length;
+        if (wp === 4) ym.push('Daisuushii (big four winds)'); else if (wp === 3 && isWind(d.pair)) ym.push('Shousuushii (little four winds)');
+        if (all.every(isTH) && hon && !all.every(isHonor)) y.push(['Honroutou', 2]);
+        const f = flushY(); if (f) y.push(f);
+        if (menzen && !x.melds.length && suits.size === 1 && !hon) {
+          const s0 = [...suits][0] * 9; const base = [3, 1, 1, 1, 1, 1, 1, 1, 3];
+          if (base.every((n, i) => x.c[s0 + i] >= n)) ym.push('Chuuren poutou (nine gates)');
+        }
+        // fu
+        let fu;
+        if (pinfu && x.tsumo) fu = 20;
+        else if (pinfu) fu = 30;
+        else {
+          fu = 20;
+          if (menzen && !x.tsumo) fu += 10;
+          if (x.tsumo) fu += 2;
+          for (const s of pungs) {
+            let v = 2; if (isTH(s.t)) v *= 2; if (!s.open) v *= 2; if (s.k === 'kong') v *= 4; fu += v;
+          }
+          if (isDragon(d.pair)) fu += 2;
+          if (d.pair === 27 + x.seat) fu += 2;
+          if (d.pair === 27 + x.round) fu += 2;
+          if (pl.wait === 'kanchan' || pl.wait === 'penchan' || pl.wait === 'tanki') fu += 2;
+          fu = Math.ceil(fu / 10) * 10;
+          if (fu === 20 && !menzen) fu = 30;
+        }
+        const r = finish(y, fu, ym, pl.wait);
+        if (r) cands.push(r);
+      }
+    }
+    const ok = cands.filter(Boolean);
+    if (!ok.length) return null;
+    ok.sort((a, b) => b.base - a.base || b.han - a.han);
+    return ok[0];
+  }
+  function riichiPay(base, dealerWin, tsumo) {
+    if (!tsumo) return { ron: up100(base * (dealerWin ? 6 : 4)) };
+    if (dealerWin) return { each: up100(base * 2) };
+    return { dealer: up100(base * 2), other: up100(base) };
+  }
+
+  // ---------------- American-style card (original Casino World house card) ----------------
+  // Token chars: digits = numbers (0 = Soap/white dragon), F flower, N E W S winds, D dragon of the token's suit,
+  // x y z u v = a number and the next ones up (x, x+1, x+2, x+3, x+4). ".a" ".b" ".c" = suit variable (all different suits).
+  const CARD = [
+    { cat: 'Year 2026', lines: [
+      ['FF 222.a 0000 222.b 66.c', 25, 'X', 'Any 3 suits'],
+      ['NN EEE 2026.a WWW SS', 30, 'C', 'Any 1 suit'],
+      ['222.a 000 2222.b 6666.c', 25, 'X', 'Any 3 suits'],
+      ['FFF 2026.a 2222.b 666.c', 30, 'X', 'Any 3 suits'],
+      ['FF 2026.a 2026.b 2026.c', 75, 'C', 'Any 3 suits'] ] },
+    { cat: 'Evens 2 4 6 8', lines: [
+      ['222.a 444.a 6666.a 8888.a', 25, 'X', 'Any 1 suit'],
+      ['FF 2222.a 44.b 66.b 8888.a', 25, 'X', 'Any 2 suits'],
+      ['22.a 44.a 666.a 888.a DDDD.a', 25, 'X', 'Any 1 suit, matching dragon'],
+      ['FFFF 2468.a 222.b 222.c', 30, 'X', 'Any 3 suits'],
+      ['FF 22.a 44.a 66.a 22.b 44.b 66.b', 50, 'C', 'Any 2 suits, pairs only'] ] },
+    { cat: 'Odds 1 3 5 7 9', lines: [
+      ['11.a 333.a 5555.a 777.a 99.a', 25, 'X', 'Any 1 suit'],
+      ['111.a 333.a 5555.b 7777.b', 25, 'X', 'Any 2 suits'],
+      ['FFFF 1111.a 9999.b 11.c', 25, 'X', 'Any 3 suits'],
+      ['FF 13579.a 13579.b 11.c', 40, 'C', 'Any 3 suits'],
+      ['11.a 333.a NEWS 333.b 11.b', 35, 'C', 'Any 2 suits'] ] },
+    { cat: 'Like Numbers', lines: [
+      ['FF xxxx.a xxxx.b xxxx.c', 25, 'X', 'Any like number, 3 suits'],
+      ['FFFF xxx.a xxx.b xxxx.c', 25, 'X', 'Any like number, 3 suits'],
+      ['xx.a DDD.a xx.b DDD.b xxxx.c', 30, 'X', 'Any like number, dragons match their suits'] ] },
+    { cat: 'Runs', lines: [
+      ['xxx.a yyyy.a zzzz.a uuu.a', 25, 'X', 'Any 4 consecutive numbers, 1 suit'],
+      ['FF xxxx.a yyyy.b zzzz.c', 25, 'X', 'Any 3 consecutive numbers, 3 suits'],
+      ['FF xyzu.a xxxx.b uuuu.c', 30, 'C', 'Any 4 consecutive numbers'],
+      ['EEEE xxx.a yyyy.a WWW', 30, 'X', 'Any 2 consecutive numbers, 1 suit'],
+      ['xx.a yy.a zz.a uu.a vv.a DD.b DD.c', 50, 'C', 'Any 5 consecutive pairs, 1 suit, plus 2 other dragons'] ] },
+    { cat: '3 6 9', lines: [
+      ['333.a 666.a 9999.a DDDD.a', 25, 'X', 'Any 1 suit, matching dragon'],
+      ['FF 3333.a 6666.b 9999.c', 25, 'X', 'Any 3 suits'],
+      ['FF 369.a 333.b 666.b 999.b', 30, 'X', 'Any 2 suits'] ] },
+    { cat: 'Winds & Dragons', lines: [
+      ['NNNN EEE WWW SSSS', 25, 'X', ''],
+      ['FF NNN EE WW SSS DD.a', 30, 'X', 'Any dragon pair'],
+      ['FF NNN SSS DDD.a DDD.b', 25, 'X', 'Any 2 dragons'],
+      ['FF EEE WWW DDD.a DDD.b', 25, 'X', 'Any 2 dragons'],
+      ['NEWS DDD.a DDD.b DDDD.c', 35, 'C', 'All 3 dragons'],
+      ['FF NN EEEE WWWW SS', 25, 'X', ''] ] },
+    { cat: 'Quints', lines: [
+      ['xxxxx.a yyyy.b zzzzz.c', 40, 'X', 'Any 3 consecutive numbers, 3 suits'],
+      ['FFFF NNNNN DDDDD.a', 40, 'X', 'Any wind quint, any dragon'],
+      ['FF xxxxx.a xx.b xxxxx.c', 45, 'X', 'Any like number, 3 suits'] ] }
+  ];
+  // parse + instantiate
+  const PERMS = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+  const DRAG = [33, 31, 32]; // craks->red, dots->white, bams->green
+  function parseLine(text) {
+    const groups = []; // {ch, n, sv, seg}
+    text.split(' ').forEach((tok, seg) => {
+      const [body, sv] = tok.split('.');
+      let i = 0;
+      while (i < body.length) { let j = i; while (j < body.length && body[j] === body[i]) j++; groups.push({ ch: body[i], n: j - i, sv: sv || null, seg }); i = j; }
+    });
+    return groups;
+  }
+  const VAR = { x: 0, y: 1, z: 2, u: 3, v: 4 };
+  function instantiate(line) {
+    const groups = parseLine(line.text);
+    const svs = [...new Set(groups.map((g) => g.sv).filter(Boolean))];
+    const maxOff = Math.max(-1, ...groups.filter((g) => g.ch in VAR).map((g) => VAR[g.ch]));
+    const xs = maxOff < 0 ? [0] : Array.from({ length: 9 - maxOff }, (_, i) => i + 1);
+    const seen = new Set(); const out = [];
+    const perms = svs.length ? PERMS : [[0, 1, 2]];
+    for (const pm of perms) {
+      const sm = {}; svs.forEach((v, i) => (sm[v] = pm[i]));
+      // the "D" in a token with no number partner in a line with 2-3 dragon tokens means different dragons
+      for (const x of xs) {
+        const runs = [];
+        let bad = false;
+        for (const g of groups) {
+          let t;
+          const ch = g.ch;
+          if (ch === 'F') t = 34;
+          else if (ch === 'N') t = 30; else if (ch === 'E') t = 27; else if (ch === 'W') t = 29; else if (ch === 'S') t = 28;
+          else if (ch === '0') t = 31;
+          else if (ch === 'D') t = DRAG[sm[g.sv]];
+          else { const n = ch in VAR ? x + VAR[ch] : +ch; if (n < 1 || n > 9) { bad = true; break; } t = sm[g.sv] * 9 + n - 1; }
+          runs.push({ t, n: g.n, jk: g.n >= 3, seg: g.seg });
+        }
+        if (bad) continue;
+        const tot = {}; runs.forEach((r) => (tot[r.t] = (tot[r.t] || 0) + r.n));
+        // natural tiles available: 4 each, 8 flowers; jokers cover the rest only in runs of 3+
+        if (Object.entries(tot).some(([t, n]) => { const nonJ = runs.filter((r) => r.t === +t && !r.jk).reduce((a, r) => a + r.n, 0); return nonJ > (+t === 34 ? 8 : 4); })) continue;
+        const key = runs.map((r) => r.t + ':' + r.n).sort().join(',');
+        if (seen.has(key)) continue; seen.add(key);
+        out.push({ line, runs, x, sm });
+      }
+    }
+    return out;
+  }
+  const LINES = []; const INST = [];
+  CARD.forEach((sec, si) => sec.lines.forEach(([text, val, xc, note], li) => {
+    const line = { id: si * 10 + li, cat: sec.cat, text, val, concealed: xc === 'C', note, sp: !parseLine(text).some((g) => g.n >= 3) };
+    LINES.push(line); instantiate(line).forEach((i) => INST.push(i));
+  }));
+  // flowers collapse to one type for matching
+  const amType = (t) => (isFlower(t) ? 34 : t);
+  function amCounts(tiles) { const c = new Array(43).fill(0); for (const x of tiles) c[amType(x.t)]++; return c; }
+  // exposure: {t, n}. returns missing tile count for this instance, or -1 if exposures do not fit
+  function amMissing(inst, c, J, exps) {
+    if (exps.length && inst.line.concealed) return -1;
+    const used = new Array(inst.runs.length).fill(false);
+    for (const e of exps) {
+      let k = -1;
+      for (let i = 0; i < inst.runs.length; i++) if (!used[i] && inst.runs[i].t === e.t && inst.runs[i].n === e.n && inst.runs[i].jk) { k = i; break; }
+      if (k < 0) return -1;
+      used[k] = true;
+    }
+    const need = {};
+    inst.runs.forEach((r, i) => { if (used[i]) return; const o = need[r.t] || (need[r.t] = { nj: 0, j: 0 }); if (r.jk) o.j += r.n; else o.nj += r.n; });
+    let miss = 0, jneed = 0;
+    for (const t in need) {
+      const o = need[t]; const have = c[t];
+      const nat4nj = Math.min(have, o.nj); miss += o.nj - nat4nj;
+      const left = have - nat4nj; jneed += Math.max(0, o.j - left);
+    }
+    return miss + Math.max(0, jneed - J);
+  }
+  function amEval(tiles, exps) {
+    // tiles: concealed instances. returns sorted list of {inst, miss}
+    const c = amCounts(tiles); const J = c[JOKER];
+    const res = [];
+    for (const inst of INST) { const m = amMissing(inst, c, J, exps); if (m >= 0) res.push({ inst, miss: m }); }
+    res.sort((a, b) => a.miss - b.miss || b.inst.line.val - a.inst.line.val);
+    return res;
+  }
+  function amScoreList(list) { let s = 0; for (const r of list) s += Math.exp(-1.3 * r.miss) * (1 + r.inst.line.val / 100); return s; }
+  const amExps = (melds) => melds.map((m) => ({ t: amType(m.t), n: m.tiles.length }));
+
+  // ---------------- game state ----------------
+  const RULESETS = {
+    hk: { name: 'Hong Kong', short: 'HK' },
+    riichi: { name: 'Riichi', short: 'Riichi' },
+    am: { name: 'American', short: 'American' }
+  };
+  function newGame(rules, opts = {}) {
+    const start = rules === 'riichi' ? 25000 : 0;
+    return {
+      rules, opts: Object.assign({ minFaan: 3, red: true, defense: true }, opts), rng: opts.rng || defaultRng,
+      scores: [start, start, start, start], dealer: 0, round: 0, honba: 0, sticks: 0, handNo: 0,
+      names: opts.names || ['You', 'Mei', 'Kenji', 'Rosa']
+    };
+  }
+  const nextSeat = (i) => (i + 1) % 4;
+
+  function visibleCounts(H, me) {
+    const v = new Array(43).fill(0);
+    for (const x of H.P[me].hand) v[x.t]++;
+    for (const p of H.P) { for (const d of p.discards) if (!d.called) v[d.tile.t]++; for (const m of p.melds) for (const x of m.tiles) v[x.t]++; }
+    for (const d of H.doraInd.slice(0, H.doraShown)) v[d.t]++;
+    return v;
+  }
+  function liveCount(H) { return H.wall.length; }
+
+  // Win check for HK/Riichi given a player's concealed tiles + optional extra tile
+  function winInfo(G, H, seat, extra, ctx) {
+    const p = H.P[seat];
+    const tiles = extra ? p.hand.concat([extra]) : p.hand;
+    const c = counts(tiles);
+    const open = p.melds.length;
+    if (G.rules === 'am') {
+      const list = amEval(tiles, amExps(p.melds));
+      const totalTiles = tiles.length + p.melds.reduce((a, m) => a + m.tiles.length, 0);
+      if (totalTiles !== 14 || !list.length || list[0].miss !== 0) return null;
+      const best = list.filter((r) => r.miss === 0).sort((a, b) => b.inst.line.val - a.inst.line.val)[0];
+      const jokers = tiles.concat(...p.melds.map((m) => m.tiles)).some((x) => x.t === JOKER);
+      const jokerless = !jokers && !best.inst.line.sp;
+      return { am: true, line: best.inst.line, inst: best.inst, value: best.inst.line.val * (jokerless ? 2 : 1), jokerless };
+    }
+    if (shanten(c, open, G.rules) !== -1) return null;
+    const win = extra ? extra.t : (ctx.winTile ? ctx.winTile.t : p.hand[p.hand.length - 1].t);
+    if (G.rules === 'hk') {
+      const r = scoreHK({ c, melds: p.melds, win, tsumo: ctx.tsumo, seat: p.wind, round: G.round, flowers: p.flowers.map((f) => f.t), last: ctx.last, rinshan: ctx.rinshan, chankan: ctx.chankan, heaven: ctx.heaven, earth: ctx.earth });
+      if (!r) return null;
+      r.ok = r.faan >= G.opts.minFaan;
+      return r;
+    }
+    const allTiles = tiles.map((x) => x.t).concat(...p.melds.map((m) => m.tiles.map((x) => x.t)));
+    const reds = tiles.concat(...p.melds.map((m) => m.tiles)).filter((x) => x.red).length;
+    const r = scoreRiichi({ c, melds: p.melds, win, tsumo: ctx.tsumo, seat: p.wind, round: G.round, riichi: p.riichi, dbl: p.dbl, ippatsu: p.ippatsu, last: ctx.last, rinshan: ctx.rinshan, chankan: ctx.chankan, heaven: ctx.heaven, earth: ctx.earth, dora: H.doraInd.slice(0, H.doraShown).map((x) => x.t), ura: H.uraInd.slice(0, H.doraShown).map((x) => x.t), reds, allTiles });
+    if (!r) return { ok: false, noYaku: true };
+    r.ok = true;
+    return r;
+  }
+  function isFuriten(G, H, seat) {
+    if (G.rules !== 'riichi') return false;
+    const p = H.P[seat];
+    if (p.tempFuriten || p.riichiFuriten) return true;
+    const w = waitsOf(counts(p.hand), p.melds.length, 'riichi');
+    return p.discards.some((d) => w.includes(d.tile.t));
+  }
+
+  // ---------------- analysis (coach + AI) ----------------
+  function dangerOf(H, me, t) {
+    // danger vs the most dangerous riichi opponent (0 safe ... 10 risky)
+    let worst = 0;
+    H.P.forEach((p, i) => {
+      if (i === me || !p.riichi) return;
+      const own = p.discards.map((d) => d.tile.t);
+      if (own.includes(t) || p.safeAfter.has(t)) return;
+      const vis = visibleCounts(H, me)[t];
+      let d;
+      if (isHonor(t)) d = vis >= 3 ? 1 : vis === 2 ? 3 : 6;
+      else {
+        const n = numOf(t); const s0 = suitOf(t) * 9;
+        const has = (k) => k >= 1 && k <= 9 && own.includes(s0 + k - 1);
+        const suji = n <= 3 ? has(n + 3) : n >= 7 ? has(n - 3) : has(n - 3) && has(n + 3);
+        const half = n > 3 && n < 7 && (has(n - 3) || has(n + 3));
+        d = suji ? (isTerm(t) ? 2 : 4) : half ? 6 : isTerm(t) ? 7 : 9;
+      }
+      worst = Math.max(worst, d);
+    });
+    return worst;
+  }
+  function discardTable(G, H, me) {
+    const p = H.P[me];
+    const vis = visibleCounts(H, me);
+    if (G.rules === 'am') {
+      const exps = amExps(p.melds);
+      const seen = new Set(); const out = [];
+      for (const x of p.hand) {
+        const key = amType(x.t); if (seen.has(key)) continue; seen.add(key);
+        const rest = p.hand.filter((y) => y !== x);
+        const list = amEval(rest, exps);
+        const best = list.length ? list[0].miss : 99;
+        out.push({ t: x.t, inst: x, miss: best, score: amScoreList(list), top: list.slice(0, 3), viable: list.filter((r) => r.miss <= best + 1).length });
+      }
+      out.sort((a, b) => a.miss - b.miss || b.score - a.score || (a.t === JOKER) - (b.t === JOKER));
+      return out;
+    }
+    const c = counts(p.hand);
+    const open = p.melds.length;
+    const out = [];
+    const types = [...new Set(p.hand.map((x) => x.t))];
+    for (const t of types) {
+      c[t]--;
+      const s = shanten(c, open, G.rules);
+      let u = 0; const acc = [];
+      for (let k = 0; k < 34; k++) {
+        if (c[k] >= 4) continue;
+        const rem = Math.max(0, 4 - vis[k]);
+        if (!rem) continue;
+        c[k]++; const s2 = shanten(c, open, G.rules); c[k]--;
+        if (s2 < s) { u += rem; acc.push(k); }
+      }
+      c[t]++;
+      out.push({ t, s, u, acc, danger: G.rules === 'riichi' ? dangerOf(H, me, t) : 0, vb: aiValueBonus(G, H, me, t) });
+    }
+    out.sort((a, b) => a.s - b.s || b.u - a.u || b.vb - a.vb);
+    return out;
+  }
+  function riichiOpponents(H, me) { return H.P.filter((p, i) => i !== me && p.riichi).length; }
+
+  // ---------------- AI ----------------
+  function aiValueBonus(G, H, me, t) {
+    // positive = happier to discard t
+    const p = H.P[me];
+    let b = 0;
+    const c = counts(p.hand);
+    if (isHonor(t)) {
+      const value = isDragon(t) || t === 27 + p.wind || t === 27 + G.round;
+      if (c[t] === 1) b += value ? 2 : 4; else b -= value ? 6 : 1;
+    } else if (isTerm(t)) b += 1.5;
+    if (G.rules === 'riichi') {
+      const dora = H.doraInd.slice(0, H.doraShown).map((x) => doraNext(x.t));
+      if (dora.includes(t)) b -= 5;
+      if (p.hand.some((x) => x.t === t && x.red) && c[t] === 1) b -= 4;
+    }
+    if (G.rules === 'hk') {
+      const plan = hkPlan(G, H, me);
+      if (plan.suit >= 0 && isSuit(t) && suitOf(t) !== plan.suit) b += 12;
+      if (plan.suit >= 0 && isHonor(t)) b -= 3;
+    }
+    return b;
+  }
+  function hkPlan(G, H, me) {
+    const p = H.P[me];
+    const all = p.hand.map((x) => x.t).concat(...p.melds.map((m) => m.tiles.map((x) => x.t)));
+    const sc = [0, 0, 0]; let hon = 0;
+    all.forEach((t) => { if (isSuit(t)) sc[suitOf(t)]++; else if (isHonor(t)) hon++; });
+    const best = sc.indexOf(Math.max(...sc));
+    const meldSuits = new Set(p.melds.filter((m) => isSuit(m.t)).map((m) => suitOf(m.t)));
+    if (sc[best] + hon >= 9 && [...meldSuits].every((s) => s === best)) return { suit: best };
+    return { suit: -1 };
+  }
+  function aiDiscard(G, H, me) {
+    const p = H.P[me];
+    const allowed = H.allowedDiscards || p.hand;
+    if (G.rules === 'am') {
+      const tab = discardTable(G, H, me).filter((r) => allowed.some((x) => amType(x.t) === amType(r.t)));
+      const r = tab.find((x) => x.t !== JOKER) || tab[0];
+      return allowed.find((x) => amType(x.t) === amType(r.t));
+    }
+    let tab = discardTable(G, H, me).filter((r) => allowed.some((x) => x.t === r.t));
+    const defend = G.opts.defense && G.rules === 'riichi' && riichiOpponents(H, me) && !p.riichi;
+    let pick;
+    if (defend && tab[0].s >= 1) {
+      tab = tab.slice().sort((a, b) => a.danger - b.danger || a.s - b.s || b.u - a.u);
+      pick = tab[0];
+    } else {
+      let best = null, bs = -1e9;
+      for (const r of tab) {
+        const sc = -r.s * 100 + r.u * 1.2 + aiValueBonus(G, H, me, r.t) - (defend ? r.danger * 3 : 0);
+        if (sc > bs) { bs = sc; best = r; }
+      }
+      pick = best;
+    }
+    const cands = allowed.filter((x) => x.t === pick.t);
+    return cands.find((x) => !x.red) || cands[0];
+  }
+  function aiShouldCall(G, H, me, opt, tile) {
+    const p = H.P[me];
+    if (G.rules === 'am') {
+      const before = amEval(p.hand, amExps(p.melds));
+      const b0 = before.length ? before[0].miss : 99;
+      const rest = p.hand.filter((x) => !opt.use.includes(x));
+      const exps = amExps(p.melds).concat([{ t: amType(tile.t), n: opt.n }]);
+      const after = amEval(rest, exps);
+      const a0 = after.length ? after[0].miss : 99;
+      return a0 < b0 && a0 <= 5;
+    }
+    if (G.opts.defense && G.rules === 'riichi' && riichiOpponents(H, me)) {
+      // only call when it gets us to tenpai
+    }
+    const c = counts(p.hand); const open = p.melds.length;
+    const s0 = shanten(c, open, G.rules);
+    for (const x of opt.use) c[x.t]--;
+    let s1 = 9;
+    for (let t = 0; t < 34; t++) if (c[t]) { c[t]--; s1 = Math.min(s1, shanten(c, open + 1, G.rules)); c[t]++; }
+    if (s1 >= s0) return false;
+    if (G.opts.defense && G.rules === 'riichi' && riichiOpponents(H, me) && s1 > 0) return false;
+    const t = tile.t;
+    const value = isDragon(t) || t === 27 + p.wind || t === 27 + G.round;
+    if (opt.type === 'pon' && value) return true;
+    const handT = p.hand.filter((x) => !opt.use.includes(x)).map((x) => x.t);
+    const meldsHaveValue = p.melds.some((m) => m.kind !== 'chi' && (isDragon(m.t) || m.t === 27 + p.wind || m.t === 27 + G.round));
+    if (G.rules === 'riichi') {
+      if (meldsHaveValue) return true;
+      const thLeft = handT.filter(isTH).length + p.melds.reduce((a, m) => a + m.tiles.filter((x) => isTH(x.t)).length, 0) + (isTH(t) ? 1 : 0);
+      if (thLeft <= 1 && !isTH(t)) return s0 <= 3; // tanyao
+      // value pair still in hand (could pon later) or flush
+      const plan = hkPlan(G, H, me); if (plan.suit >= 0 && (isHonor(t) || suitOf(t) === plan.suit)) return s0 <= 3;
+      return false;
+    }
+    // HK: need faan
+    const plan = hkPlan(G, H, me);
+    if (plan.suit >= 0 && (isHonor(t) || suitOf(t) === plan.suit)) return true;
+    if (opt.type === 'pon') { const pairs = Object.values(handT.reduce((o, k) => ((o[k] = (o[k] || 0) + 1), o), {})).filter((n) => n >= 2).length; if (pairs + p.melds.filter((m) => m.kind !== 'chi').length >= 3 && !p.melds.some((m) => m.kind === 'chi')) return true; }
+    return meldsHaveValue && s1 <= 1;
+  }
+  const AI = {
+    turn(G, H, me, o) {
+      if (o.tsumo) return { type: 'tsumo' };
+      if (o.swaps && o.swaps.length) return { type: 'swap', swap: o.swaps[0] };
+      if (o.ankan && o.ankan.length && !H.P[me].riichi) {
+        const t = o.ankan[0]; const p = H.P[me]; const c = counts(p.hand); const s0 = shanten(c, p.melds.length, G.rules);
+        c[t] -= 4; let s1 = 9; for (let k = 0; k < 34; k++) if (c[k]) { c[k]--; s1 = Math.min(s1, shanten(c, p.melds.length + 1, G.rules)); c[k]++; }
+        if (s1 <= s0) return { type: 'ankan', t };
+      }
+      if (o.kakan && o.kakan.length) return { type: 'kakan', meld: o.kakan[0] };
+      H.allowedDiscards = o.discards;
+      const tile = aiDiscard(G, H, me);
+      H.allowedDiscards = null;
+      const riichi = !!(o.riichi && o.riichi.some((x) => x === tile));
+      return { type: 'discard', tile, riichi };
+    },
+    claim(G, H, me, opts, tile) {
+      const w = opts.find((o) => o.type === 'win'); if (w) return w;
+      for (const o of opts) if (o.type === 'pon' || o.type === 'chi' || o.type === 'call') { if (aiShouldCall(G, H, me, o, tile)) return o; }
+      return null;
+    },
+    charleston(G, H, me) {
+      const p = H.P[me]; const pick = [];
+      for (let k = 0; k < 3; k++) {
+        let best = null, bs = -1;
+        for (const x of p.hand) {
+          if (x.t === JOKER || pick.includes(x)) continue;
+          const rest = p.hand.filter((y) => y !== x && !pick.includes(y));
+          const s = amScoreList(amEval(rest, []).slice(0, 60));
+          if (s > bs) { bs = s; best = x; }
+        }
+        pick.push(best);
+      }
+      return pick;
+    },
+    secondCharleston() { return true; }
+  };
+
+  // ---------------- hand loop ----------------
+  function selfOptions(G, H, seat, flags) {
+    const p = H.P[seat];
+    const o = { discards: p.hand.slice() };
+    const wall = liveCount(H);
+    if (G.rules === 'am') {
+      if (!flags.afterCall) { const w = winInfo(G, H, seat, null, { tsumo: true }); if (w) o.tsumo = w; }
+      o.swaps = [];
+      H.P.forEach((q, qi) => q.melds.forEach((m, mi) => {
+        const nat = p.hand.find((x) => amType(x.t) === amType(m.t) && x.t !== JOKER);
+        if (nat && m.tiles.some((x) => x.t === JOKER)) o.swaps.push({ owner: qi, meld: mi, tile: nat });
+      }));
+      return o;
+    }
+    if (!flags.afterCall) {
+      const w = winInfo(G, H, seat, null, { tsumo: true, winTile: p.drawn, last: wall === 0, rinshan: flags.rinshan, heaven: p.firstTurn && H.calls === 0 && seat === G.dealer, earth: p.firstTurn && H.calls === 0 && seat !== G.dealer });
+      if (w && w.ok) o.tsumo = w; else if (w) o.tsumoInvalid = w;
+    }
+    if (p.riichi) { o.discards = [p.drawn]; return o; }
+    if (wall > 0 && H.kans < 4 && !flags.afterCall) {
+      const c = counts(p.hand);
+      o.ankan = []; for (let t = 0; t < 34; t++) if (c[t] === 4) o.ankan.push(t);
+      o.kakan = p.melds.map((m, i) => (m.kind === 'pon' && c[m.t] ? i : -1)).filter((i) => i >= 0);
+    }
+    if (flags.afterCall && flags.afterCall.kind !== 'minkan') {
+      const ban = flags.afterCall.ban || [];
+      const ok = p.hand.filter((x) => !ban.includes(x.t));
+      if (ok.length) o.discards = ok;
+    }
+    if (G.rules === 'riichi' && !p.riichi && p.melds.every((m) => m.kind === 'ankan') && G.scores[seat] >= 1000 && wall >= 4 && !flags.afterCall) {
+      const c = counts(p.hand); const rd = [];
+      for (const x of p.hand) { c[x.t]--; if (shanten(c, p.melds.length, 'riichi') === 0) rd.push(x); c[x.t]++; }
+      if (rd.length) o.riichi = rd;
+    }
+    return o;
+  }
+  function claimOptions(G, H, seat, from, tile) {
+    const p = H.P[seat]; const out = [];
+    const last = liveCount(H) === 0;
+    if (G.rules === 'am') {
+      if (tile.t === JOKER) return out;
+      const w = winInfo(G, H, seat, tile, { tsumo: false });
+      if (w) out.push({ type: 'win', info: w });
+      if (last) return out;
+      const nat = p.hand.filter((x) => amType(x.t) === amType(tile.t));
+      const jok = p.hand.filter((x) => x.t === JOKER);
+      for (let n = 3; n <= 6; n++) {
+        if (nat.length + jok.length < n - 1) break;
+        const fits = INST.some((ins) => !ins.line.concealed && ins.runs.some((r) => r.t === amType(tile.t) && r.n === n && r.jk));
+        if (!fits) continue;
+        const use = nat.slice(0, n - 1); use.push(...jok.slice(0, n - 1 - use.length));
+        out.push({ type: 'call', n, use, label: ['', '', '', 'Pung', 'Kong', 'Quint', 'Sextet'][n] });
+      }
+      return out;
+    }
+    const w = winInfo(G, H, seat, tile, { tsumo: false, last, chankan: H.chankanCheck });
+    if (w && w.ok && !isFuriten(G, H, seat)) out.push({ type: 'win', info: w });
+    else if (w && (w.ok || w.noYaku)) out.push({ type: 'winBlocked', info: w, reason: w.ok ? 'furiten' : (w.noYaku ? 'no yaku' : 'not enough faan') });
+    else if (w && !w.ok) out.push({ type: 'winBlocked', info: w, reason: 'below ' + G.opts.minFaan + ' faan' });
+    if (last || p.riichi || H.chankanCheck) return out;
+    const same = p.hand.filter((x) => x.t === tile.t);
+    if (same.length >= 2) out.push({ type: 'pon', use: same.slice(0, 2).sort((a, b) => a.red - b.red) });
+    if (same.length >= 3 && H.kans < 4) out.push({ type: 'minkan', use: same.slice(0, 3) });
+    if (seat === nextSeat(from) && isSuit(tile.t)) {
+      const t = tile.t; const n = numOf(t);
+      const find = (k) => p.hand.find((x) => x.t === k && !x.red) || p.hand.find((x) => x.t === k);
+      [[-2, -1], [-1, 1], [1, 2]].forEach(([a, b]) => {
+        if (n + a < 1 || n + b > 9) return;
+        const x = find(t + a), y = find(t + b);
+        if (x && y) out.push({ type: 'chi', use: [x, y], low: Math.min(t, t + a) });
+      });
+    }
+    return out;
+  }
+
+  async function playHand(G, agents, hooks = {}) {
+    const ev = async (type, data) => { if (hooks.event) await hooks.event(type, data || {}); };
+    const rng = G.rng;
+    const H = { rules: G.rules, wall: buildWall(G.rules, G.opts, rng), P: [], doraInd: [], uraInd: [], rinshan: [], doraShown: 0, kans: 0, calls: 0, result: null, chankanCheck: false, log: [] };
+    G.H = H;
+    for (let i = 0; i < 4; i++) H.P.push({ seat: i, wind: (i - G.dealer + 4) % 4, hand: [], melds: [], discards: [], flowers: [], riichi: false, dbl: false, ippatsu: false, tempFuriten: false, riichiFuriten: false, drawn: null, firstTurn: true, safeAfter: new Set() });
+    if (G.rules === 'riichi') {
+      for (let k = 0; k < 5; k++) { H.doraInd.push(H.wall.pop()); H.uraInd.push(H.wall.pop()); }
+      for (let k = 0; k < 4; k++) H.rinshan.push(H.wall.pop());
+      H.doraShown = 1;
+    }
+    for (let r = 0; r < 13; r++) for (let k = 0; k < 4; k++) H.P[(G.dealer + k) % 4].hand.push(H.wall.shift());
+    const d0 = H.wall.shift(); H.P[G.dealer].hand.push(d0); H.P[G.dealer].drawn = d0;
+    const drawBack = () => (G.rules === 'riichi' ? H.rinshan.pop() : H.wall.pop());
+    if (G.rules === 'hk') {
+      for (let k = 0; k < 4; k++) {
+        const p = H.P[(G.dealer + k) % 4];
+        let f;
+        while ((f = p.hand.find((x) => isFlower(x.t)))) { p.hand.splice(p.hand.indexOf(f), 1); p.flowers.push(f); const r = drawBack(); p.hand.push(r); if (p.drawn === f) p.drawn = r; }
+      }
+    }
+    await ev('deal', { H });
+    if (G.rules === 'am') {
+      // Charleston: right, across, left; then optional second: left, across, right
+      const dirs = [1, 2, 3];
+      const pass = async (dir, label) => {
+        const picks = [];
+        for (let i = 0; i < 4; i++) picks[i] = await agents[i].charleston(G, H, i, dir, label);
+        for (let i = 0; i < 4; i++) for (const x of picks[i]) H.P[i].hand.splice(H.P[i].hand.indexOf(x), 1);
+        for (let i = 0; i < 4; i++) for (const x of picks[i]) H.P[(i + dir) % 4].hand.push(x);
+        await ev('charleston', { dir, label, picks });
+      };
+      const D = { 1: 'right', 2: 'across', 3: 'left' };
+      for (const d of dirs) await pass(d, 'First Charleston: pass ' + D[d]);
+      let again = true;
+      for (let i = 0; i < 4; i++) { const a = await agents[i].secondCharleston(G, H, i); if (!a) again = false; }
+      if (again) for (const d of [3, 2, 1]) await pass(d, 'Second Charleston: pass ' + D[d]);
+      H.P[G.dealer].drawn = null;
+    }
+    H.dep = [0, 0, 0, 0];
+    const end = async (res) => { H.result = res; res.net = res.deltas.map((d, i) => d + H.dep[i]); applyResult(G, H, res); await ev('end', { res }); return res; };
+    let cur = G.dealer; let needDraw = false; let afterCall = null; let rinshan = false;
+    for (;;) {
+      const p = H.P[cur];
+      if (needDraw) {
+        if (liveCount(H) === 0) return end(drawResult(G, H));
+        let tile = rinshan ? drawBack() : H.wall.shift();
+        if (G.rules === 'riichi' && rinshan) H.wall.pop();
+        while (G.rules === 'hk' && isFlower(tile.t)) {
+          p.flowers.push(tile); await ev('flower', { seat: cur, tile });
+          if (!H.wall.length) return end(drawResult(G, H));
+          tile = H.wall.pop(); rinshan = true;
+        }
+        p.hand.push(tile); p.drawn = tile;
+        if (!p.riichi) p.tempFuriten = false;
+        await ev('draw', { seat: cur, tile, rinshan });
+      }
+      // self actions
+      let act;
+      for (;;) {
+        const o = selfOptions(G, H, cur, { afterCall, rinshan });
+        act = await agents[cur].turn(G, H, cur, o);
+        if (act.type === 'tsumo' && o.tsumo) {
+          return end(winResult(G, H, cur, null, o.tsumo));
+        }
+        if (act.type === 'swap') {
+          const sw = act.swap; const m = H.P[sw.owner].melds[sw.meld];
+          const j = m.tiles.find((x) => x.t === JOKER);
+          m.tiles[m.tiles.indexOf(j)] = sw.tile; p.hand.splice(p.hand.indexOf(sw.tile), 1); p.hand.push(j);
+          await ev('swap', { seat: cur, owner: sw.owner, tile: sw.tile, joker: j });
+          continue;
+        }
+        if (act.type === 'ankan' || act.type === 'kakan') {
+          let t, meld;
+          if (act.type === 'ankan') {
+            t = act.t; const ts = p.hand.filter((x) => x.t === t);
+            ts.forEach((x) => p.hand.splice(p.hand.indexOf(x), 1));
+            meld = { kind: 'ankan', t, tiles: ts, from: null }; p.melds.push(meld);
+          } else {
+            meld = p.melds[act.meld]; t = meld.t; const x = p.hand.find((y) => y.t === t);
+            p.hand.splice(p.hand.indexOf(x), 1); meld.tiles.push(x); meld.kind = 'kakan';
+            // robbing the kong
+            H.chankanCheck = true;
+            for (let k = 1; k < 4; k++) {
+              const j = (cur + k) % 4; const opts = claimOptions(G, H, j, cur, x).filter((q) => q.type === 'win');
+              if (!opts.length) continue;
+              const c = await agents[j].claim(G, H, j, opts, x, cur);
+              if (c && c.type === 'win') { H.chankanCheck = false; meld.tiles.pop(); meld.kind = 'pon'; return end(winResult(G, H, j, cur, Object.assign(c.info, {}), x, true)); }
+            }
+            H.chankanCheck = false;
+          }
+          H.kans++; H.calls++; H.P.forEach((q) => (q.ippatsu = false));
+          if (G.rules === 'riichi') H.doraShown = Math.min(5, H.doraShown + 1);
+          await ev('kan', { seat: cur, meld });
+          if (!liveCount(H)) return end(drawResult(G, H));
+          let tile = drawBack(); if (G.rules === 'riichi') H.wall.pop();
+          while (G.rules === 'hk' && isFlower(tile.t)) { p.flowers.push(tile); await ev('flower', { seat: cur, tile }); if (!H.wall.length) return end(drawResult(G, H)); tile = H.wall.pop(); }
+          p.hand.push(tile); p.drawn = tile; rinshan = true; afterCall = null;
+          await ev('draw', { seat: cur, tile, rinshan: true });
+          continue;
+        }
+        break;
+      }
+      // discard
+      const tile = act.tile;
+      p.hand.splice(p.hand.indexOf(tile), 1);
+      const tsumogiri = tile === p.drawn;
+      p.drawn = null;
+      const riichiNow = !!act.riichi && G.rules === 'riichi';
+      if (!riichiNow && p.riichi) p.ippatsu = false;
+      const dEntry = { tile, called: false, riichi: riichiNow, tsumogiri };
+      p.discards.push(dEntry);
+      if (riichiNow) { p.riichi = true; p.ippatsu = true; p.dbl = p.firstTurn && H.calls === 0; }
+      p.firstTurn = false; rinshan = false; afterCall = null;
+      H.P.forEach((q, qi) => { if (qi !== cur && q.riichi && !(riichiNow && qi === cur)) q.safeAfter.add(tile.t); });
+      await ev('discard', { seat: cur, tile, riichi: riichiNow });
+      // claims
+      const claims = [];
+      const asks = [];
+      for (let k = 1; k < 4; k++) {
+        const j = (cur + k) % 4;
+        const opts = claimOptions(G, H, j, cur, tile);
+        if (!opts.length) continue;
+        asks.push({ j, opts });
+      }
+      for (const a of asks) {
+        const real = a.opts.filter((o) => o.type !== 'winBlocked');
+        let c = null;
+        if (real.length) c = await agents[a.j].claim(G, H, a.j, real, tile, cur);
+        else if (agents[a.j].notice) await agents[a.j].notice(G, H, a.j, a.opts, tile, cur);
+        const could = a.opts.some((o) => o.type === 'win' || (o.type === 'winBlocked' && o.reason === 'furiten'));
+        if (could && !(c && c.type === 'win') && G.rules === 'riichi') { H.P[a.j].tempFuriten = true; if (H.P[a.j].riichi) H.P[a.j].riichiFuriten = true; }
+        if (c) claims.push({ j: a.j, c });
+      }
+      const win = claims.find((x) => x.c.type === 'win');
+      if (win) return end(winResult(G, H, win.j, cur, win.c.info, tile));
+      if (riichiNow) { G.scores[cur] -= 1000; H.dep[cur] -= 1000; G.sticks++; H.riichiPaid = (H.riichiPaid || 0) + 1; p.riichiStick = true; await ev('riichiStick', { seat: cur }); }
+      const call = claims.find((x) => x.c.type === 'pon' || x.c.type === 'minkan' || x.c.type === 'call') || claims.find((x) => x.c.type === 'chi');
+      if (call) {
+        const q = H.P[call.j]; const c = call.c;
+        dEntry.called = true;
+        c.use.forEach((x) => q.hand.splice(q.hand.indexOf(x), 1));
+        const kind = c.type === 'call' ? 'am' : c.type;
+        const tiles = c.type === 'chi' ? [tile].concat(c.use).sort((a, b) => a.t - b.t) : c.use.concat([tile]);
+        const meld = { kind, t: c.type === 'chi' ? c.low : (G.rules === 'am' ? amType(tile.t) : tile.t), tiles, from: cur, calledTile: tile };
+        q.melds.push(meld);
+        H.calls++; H.P.forEach((z) => { z.ippatsu = false; z.firstTurn = false; });
+        let ban = [tile.t];
+        if (c.type === 'chi') { const lo = c.low; if (tile.t === lo && numOf(lo) <= 6) ban.push(lo + 3); if (tile.t === lo + 2 && numOf(lo) >= 2) ban.push(lo - 1); }
+        await ev('call', { seat: call.j, from: cur, meld });
+        cur = call.j;
+        if (c.type === 'minkan') { H.kans++; if (G.rules === 'riichi') H.doraShown = Math.min(5, H.doraShown + 1); needDraw = true; rinshan = true; afterCall = null; }
+        else { needDraw = false; afterCall = { kind, ban: G.rules === 'riichi' ? ban : [] }; }
+        continue;
+      }
+      cur = nextSeat(cur); needDraw = true;
+    }
+  }
+  function winResult(G, H, w, from, info, tile, chankan) {
+    const deltas = [0, 0, 0, 0];
+    const tsumo = from === null;
+    let detail;
+    if (G.rules === 'riichi' && tile && !tsumo) {
+      // recompute with exact context
+      const p = H.P[w];
+      info = winInfo(G, H, w, tile, { tsumo: false, last: liveCount(H) === 0, chankan: !!chankan });
+    }
+    if (G.rules === 'riichi') {
+      const dealerWin = w === G.dealer;
+      const pay = riichiPay(info.base, dealerWin, tsumo);
+      const hb = G.honba * 300;
+      if (tsumo) {
+        for (let i = 0; i < 4; i++) if (i !== w) { const amt = (dealerWin ? pay.each : (i === G.dealer ? pay.dealer : pay.other)) + G.honba * 100; deltas[i] -= amt; deltas[w] += amt; }
+      } else { deltas[from] -= pay.ron + hb; deltas[w] += pay.ron + hb; }
+      deltas[w] += G.sticks * 1000;
+      detail = { pay };
+    } else if (G.rules === 'hk') {
+      const u = info.units;
+      if (tsumo) for (let i = 0; i < 4; i++) { if (i !== w) { deltas[i] -= 2 * u; deltas[w] += 2 * u; } }
+      else for (let i = 0; i < 4; i++) if (i !== w) { const a = i === from ? 2 * u : u; deltas[i] -= a; deltas[w] += a; }
+    } else {
+      const v = info.value;
+      if (tsumo) for (let i = 0; i < 4; i++) { if (i !== w) { deltas[i] -= 2 * v; deltas[w] += 2 * v; } }
+      else for (let i = 0; i < 4; i++) if (i !== w) { const a = i === from ? 2 * v : v; deltas[i] -= a; deltas[w] += a; }
+    }
+    const p = H.P[w];
+    return { type: 'win', winner: w, from, tsumo, info, deltas, tile: tile || p.drawn, hand: p.hand.slice().concat(tile && !tsumo ? [tile] : []), melds: p.melds, detail, riichiSticks: G.rules === 'riichi' ? G.sticks : 0, chankan: !!chankan };
+  }
+  function drawResult(G, H) {
+    const deltas = [0, 0, 0, 0]; let tenpai = [];
+    if (G.rules === 'riichi') {
+      tenpai = H.P.map((p) => shanten(counts(p.hand), p.melds.length, 'riichi') === 0);
+      const n = tenpai.filter(Boolean).length;
+      if (n > 0 && n < 4) tenpai.forEach((t, i) => (deltas[i] = t ? 3000 / n : -3000 / (4 - n)));
+    }
+    return { type: 'draw', deltas, tenpai };
+  }
+  function applyResult(G, H, res) {
+    for (let i = 0; i < 4; i++) G.scores[i] += res.deltas[i];
+    G.handNo++;
+    let keep;
+    if (res.type === 'win') {
+      if (G.rules === 'riichi') G.sticks = 0;
+      keep = G.rules !== 'am' && res.winner === G.dealer;
+      G.honba = keep ? G.honba + 1 : 0;
+    } else {
+      keep = G.rules === 'riichi' ? res.tenpai[G.dealer] : G.rules === 'hk';
+      G.honba++;
+    }
+    res.dealerKept = keep;
+    if (!keep) {
+      G.dealer = (G.dealer + 1) % 4;
+      if (G.dealer === 0) G.round = (G.round + 1) % 4;
+      if (G.rules !== 'riichi') G.honba = 0;
+    }
+  }
+
+  Object.assign(MJ, {
+    JOKER, isSuit, suitOf, numOf, isHonor, isWind, isDragon, isTerm, isTH, isFlower, tileName, tileCode, WINDS,
+    buildWall, counts, shanten, stdShanten, waitsOf, decomps, scoreHK, scoreRiichi, riichiPay, HK_UNITS, doraNext,
+    CARD, LINES, INST, parseLine, amEval, amCounts, amExps, amType, amScoreList,
+    RULESETS, newGame, playHand, selfOptions, claimOptions, winInfo, discardTable, dangerOf, visibleCounts, isFuriten, AI, riichiOpponents
+  });
+  if (typeof module !== 'undefined' && module.exports) module.exports = MJ; else root.MJ = MJ;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>/* Mahjong table UI shared by the Mahjong Trainer and Casino World. Needs mj-engine.js (window.MJ).
+   MJT.mount(root, opts) draws a four-seat table (you at the bottom, turn order runs to your right) and
+   runs hands with MJ.playHand, using a human agent for seat 0 and MJ.AI for the rest.
+   opts: { rules, gameOpts, wait(ms), sfx(name), hooks: { onTurn, onDiscard, onClaim, onClaimChoice, onCharleston, onNotice, onHandEnd(res, G) -> html|Promise, onEvent }, hintBefore() -> bool, index: bool } */
+(function () {
+  'use strict';
+  const MJ = window.MJ;
+  const NUMS = ['一', '二', '三', '四', '五', '六', '七', '八', '九'];
+  const DOTC = ['#1d4fa0', '#1f7a48', '#c0262d'];
+  const enc = (s) => 'data:image/svg+xml;utf8,' + encodeURIComponent(s);
+  const faceCache = {};
+  function dot(x, y, r, col) {
+    return `<circle cx="${x}" cy="${y}" r="${r}" fill="${col}"/><circle cx="${x}" cy="${y}" r="${r * 0.62}" fill="#fbf6ea"/><circle cx="${x}" cy="${y}" r="${r * 0.36}" fill="${col}"/>`;
+  }
+  function stick(x, y, col, h = 17) {
+    return `<rect x="${x - 3.2}" y="${y - h / 2}" width="6.4" height="${h}" rx="3" fill="${col}"/><rect x="${x - 3.2}" y="${y - 1}" width="6.4" height="2" fill="#fbf6ea" opacity=".75"/><rect x="${x - 1}" y="${y - h / 2 + 2}" width="2" height="${h - 4}" fill="#fff" opacity=".25"/>`;
+  }
+  const DOTS = {
+    1: [[30, 40]], 2: [[30, 22], [30, 58]], 3: [[16, 17], [30, 40], [44, 63]], 4: [[18, 22], [42, 22], [18, 58], [42, 58]],
+    5: [[17, 18], [43, 18], [30, 40], [17, 62], [43, 62]], 6: [[18, 16], [42, 16], [18, 40], [42, 40], [18, 64], [42, 64]],
+    7: [[14, 12], [30, 22], [46, 32], [18, 50], [42, 50], [18, 67], [42, 67]], 8: [[18, 12], [42, 12], [18, 31], [42, 31], [18, 49], [42, 49], [18, 68], [42, 68]],
+    9: [[14, 15], [30, 15], [46, 15], [14, 40], [30, 40], [46, 40], [14, 65], [30, 65], [46, 65]]
+  };
+  const BAMS = {
+    2: [[30, 22], [30, 58]], 3: [[30, 22], [18, 58], [42, 58]], 4: [[18, 22], [42, 22], [18, 58], [42, 58]],
+    5: [[16, 22], [44, 22], [30, 40], [16, 58], [44, 58]], 6: [[16, 22], [30, 22], [44, 22], [16, 58], [30, 58], [44, 58]],
+    7: [[30, 14], [16, 40], [30, 40], [44, 40], [16, 66], [30, 66], [44, 66]], 8: [[12, 22], [24, 22], [36, 22], [48, 22], [12, 58], [24, 58], [36, 58], [48, 58]],
+    9: [[16, 14], [30, 14], [44, 14], [16, 40], [30, 40], [44, 40], [16, 66], [30, 66], [44, 66]]
+  };
+  function face(t, red, rules, index) {
+    const key = t + ':' + (red ? 1 : 0) + rules + (index ? 1 : 0);
+    if (faceCache[key]) return faceCache[key];
+    let b = '';
+    const corner = (txt, col) => (index ? `<text x="3" y="12" font-family="Helvetica,Arial,sans-serif" font-weight="700" font-size="11" fill="${col}">${txt}</text>` : '');
+    if (t === MJ.JOKER) {
+      b = `<text x="30" y="30" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="17" fill="#c0262d">JO</text><text x="30" y="50" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="17" fill="#1d4fa0">KER</text><path d="M30 56 l3 6 6.5 .8 -4.8 4.4 1.3 6.4 -6-3.2 -6 3.2 1.3-6.4 -4.8-4.4 6.5-.8z" fill="#e0a526"/>`;
+    } else if (MJ.isFlower(t)) {
+      const k = (t - 34) % 4; const season = t >= 38;
+      const pc = season ? ['#2f8f5a', '#d0701c', '#b8452a', '#3d6fb4'][k] : ['#d0467a', '#8d4fc0', '#e0a526', '#2f8f5a'][k];
+      let petals = '';
+      for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2 - Math.PI / 2; petals += `<ellipse cx="${30 + Math.cos(a) * 9}" cy="${40 + Math.sin(a) * 9}" rx="7" ry="5" transform="rotate(${(a * 180) / Math.PI} ${30 + Math.cos(a) * 9} ${40 + Math.sin(a) * 9})" fill="${pc}"/>`; }
+      b = `<path d="M30 52 Q28 64 22 74" stroke="#2f7d4a" stroke-width="2.4" fill="none"/><ellipse cx="22" cy="64" rx="5" ry="2.4" fill="#2f7d4a" transform="rotate(-30 22 64)"/>${petals}<circle cx="30" cy="40" r="4.6" fill="#f2c94c"/>`;
+      b += rules === 'am' ? corner('F', '#2f7d4a') : `<text x="57" y="13" text-anchor="end" font-family="Helvetica,Arial,sans-serif" font-weight="700" font-size="11" fill="${pc}">${season ? 'S' : 'F'}${k + 1}</text>`;
+    } else if (t < 9) {
+      const n = t + 1; const c = red ? '#c0262d' : '#1b2a55';
+      b = `<text x="30" y="34" text-anchor="middle" font-family="'Songti SC','Noto Serif CJK SC','SimSun',serif" font-weight="700" font-size="26" fill="${c}">${NUMS[n - 1]}</text><text x="30" y="70" text-anchor="middle" font-family="'Songti SC','Noto Serif CJK SC','SimSun',serif" font-weight="700" font-size="30" fill="#c0262d">萬</text>` + corner(n, c);
+    } else if (t < 18) {
+      const n = t - 8;
+      b = DOTS[n].map(([x, y], i) => dot(x, y, n === 1 ? 17 : n <= 4 ? 10 : n <= 6 ? 9 : 7.6, red ? '#c0262d' : n === 1 ? DOTC[2] : DOTC[(i + (n % 3)) % 3])).join('');
+      if (n === 1) b += `<circle cx="30" cy="40" r="22" fill="none" stroke="#1f7a48" stroke-width="2"/>`;
+      b += corner(n, red ? '#c0262d' : '#1d4fa0');
+    } else if (t < 27) {
+      const n = t - 17;
+      if (n === 1) {
+        b = `<ellipse cx="30" cy="46" rx="13" ry="10" fill="#1f7a48"/><circle cx="40" cy="31" r="7" fill="#1f7a48"/><circle cx="42" cy="30" r="1.6" fill="#fff"/><path d="M46 31 l7 2 -7 2z" fill="#d0701c"/><path d="M18 44 Q4 30 10 18 Q16 34 22 40z" fill="#c0262d"/><path d="M19 49 Q6 56 8 68 Q16 56 24 52z" fill="#1d4fa0"/><path d="M26 55 l-3 12 M33 55 l2 12" stroke="#7a4a1d" stroke-width="2"/>`;
+      } else {
+        b = BAMS[n].map(([x, y], i) => stick(x, y, red ? '#c0262d' : (n === 9 && i % 3 === 1) || (n === 7 && i === 0) || (n === 5 && i === 2) ? '#c0262d' : (i % 2 && n === 8 ? '#1d4fa0' : '#1f7a48'), n === 8 ? 26 : 19)).join('');
+      }
+      b += corner(n, red ? '#c0262d' : '#1f7a48');
+    } else if (t < 31) {
+      b = `<text x="30" y="56" text-anchor="middle" font-family="'Songti SC','Noto Serif CJK SC','SimSun',serif" font-weight="700" font-size="38" fill="#1b2a55">${'東南西北'[t - 27]}</text>` + corner('ESWN'[t - 27], '#1b2a55');
+    } else if (t === 31) {
+      b = `<rect x="13" y="14" width="34" height="52" rx="3" fill="none" stroke="#1d4fa0" stroke-width="3"/><rect x="18" y="19" width="24" height="42" rx="2" fill="none" stroke="#1d4fa0" stroke-width="1.4"/>` + (rules === 'am' ? corner('0', '#1d4fa0') : '');
+    } else if (t === 32) {
+      b = `<text x="30" y="56" text-anchor="middle" font-family="'Songti SC','Noto Serif CJK SC','SimSun',serif" font-weight="700" font-size="38" fill="#1f7a48">發</text>` + corner('G', '#1f7a48');
+    } else {
+      b = `<text x="30" y="56" text-anchor="middle" font-family="'Songti SC','Noto Serif CJK SC','SimSun',serif" font-weight="700" font-size="40" fill="#c0262d">中</text>` + corner('R', '#c0262d');
+    }
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 80">${b}</svg>`;
+    return (faceCache[key] = enc(svg));
+  }
+
+  const CSS = `
+.mjt { --tw: clamp(27px, 5.6vw, 46px); --ts: clamp(15px, 2.3vw, 22px); --tm: clamp(17px, 2.8vw, 26px); display: grid; gap: 10px; min-width: 0; position: relative; }
+.mt { display: inline-block; flex: none; width: var(--w, 26px); height: calc(var(--w, 26px) * 1.34); border-radius: calc(var(--w, 26px) * .14);
+  background: #f8f2e2 var(--f) center 46% / 88% no-repeat; box-shadow: inset 0 -2px 0 #ddd2b8, inset 0 1px 0 #fff, 0 calc(var(--w, 26px) * .08) 0 #2f7d5a, 0 calc(var(--w, 26px) * .1) 3px rgba(0,0,0,.45); position: relative; vertical-align: bottom; }
+.mt.back { background: linear-gradient(160deg, #3fa37a, #1f6b4c); box-shadow: inset 0 0 0 2px rgba(255,255,255,.12), 0 2px 3px rgba(0,0,0,.45); }
+.mt.side { transform: rotate(90deg); margin: 0 calc(var(--w, 26px) * .17); }
+.mt.last { outline: 2px solid #f2c94c; outline-offset: 1px; }
+.mt.called { opacity: .35; }
+.mt.new { animation: mjt-pop .32s ease-out; }
+@keyframes mjt-pop { from { transform: translateY(-10px) scale(1.15); opacity: .2; } to { transform: none; opacity: 1; } }
+.mt.side.new { animation: none; }
+.mjt-info { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: .82rem; color: var(--muted, #aaa); }
+.mjt-info b { color: var(--ivory, #f5efe1); font-family: var(--f-mono, monospace); font-weight: 600; }
+.mjt-info .dora { display: inline-flex; gap: 3px; align-items: center; --w: var(--tm); }
+.mjt-board { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows: auto auto; gap: 8px; align-items: start; }
+.mjt-opp { background: rgba(0,0,0,.22); border: 1px solid rgba(255,255,255,.08); border-radius: 10px; padding: 7px 8px; display: grid; gap: 5px; min-width: 0; align-content: start; }
+.mjt-opp.turn, .mjt-me.turn { border-color: rgba(242,201,76,.75); box-shadow: 0 0 0 1px rgba(242,201,76,.35); }
+.mjt-opp .who, .mjt-me .who { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: .82rem; }
+.mjt .who b { color: var(--ivory, #f5efe1); font-weight: 600; }
+.mjt .who .wind { display: inline-grid; place-items: center; width: 1.45em; height: 1.45em; border-radius: 50%; background: rgba(255,255,255,.12); color: #f2c94c; font-weight: 700; font-size: .78rem; }
+.mjt .who .wind.dealer { background: #c0262d; color: #fff; }
+.mjt .who .pts { font-family: var(--f-mono, monospace); margin-left: auto; color: var(--ivory, #f5efe1); }
+.mjt .who .rii { font-size: .66rem; letter-spacing: .08em; text-transform: uppercase; background: #f2c94c; color: #2a1d00; border-radius: 4px; padding: 0 5px; font-weight: 700; }
+.mjt .who .say { color: #f2c94c; font-weight: 700; font-size: .78rem; }
+.mjt-opp .backs { display: flex; flex-wrap: wrap; gap: 1px; --w: var(--ts); }
+.mjt .melds { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; --w: var(--ts); }
+.mjt .meld { display: inline-flex; gap: 1px; align-items: flex-end; }
+.mjt .flowers { display: inline-flex; gap: 1px; --w: var(--ts); }
+.mjt-opp.top { grid-column: 1 / -1; justify-self: center; width: min(100%, 520px); }
+.mjt-center { grid-row: 2; grid-column: 2; display: grid; grid-template-columns: auto auto auto; grid-template-rows: auto auto auto; gap: 5px; place-items: center; background: rgba(0,0,0,.18); border-radius: 12px; padding: 8px; }
+.mjt .pond { display: grid; grid-template-columns: repeat(6, var(--ts)); gap: 2px 1px; --w: var(--ts); min-height: calc(var(--ts) * 1.4); align-content: start; }
+.mjt .pond.p2 { grid-column: 2; grid-row: 1; }
+.mjt .pond.p3 { grid-column: 1; grid-row: 2; }
+.mjt .pond.p1 { grid-column: 3; grid-row: 2; }
+.mjt .pond.p0 { grid-column: 2; grid-row: 3; }
+.mjt .pond .mt.side { margin: 0 calc(var(--ts) * .17); }
+.mjt .mid { grid-column: 2; grid-row: 2; display: grid; place-items: center; text-align: center; gap: 2px; min-width: calc(var(--ts) * 5); padding: 6px; border-radius: 10px; background: rgba(0,0,0,.28); font-size: .74rem; color: var(--muted, #aaa); }
+.mjt .mid b { font-family: var(--f-display, serif); font-weight: 400; font-size: 1.25rem; color: var(--ivory, #f5efe1); line-height: 1.1; }
+.mjt .mid .wall { font-family: var(--f-mono, monospace); color: var(--ivory, #f5efe1); }
+.mjt-opp.left { grid-row: 2; grid-column: 1; }
+.mjt-opp.right { grid-row: 2; grid-column: 3; }
+.mjt-me { background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.1); border-radius: 12px; padding: 10px; display: grid; gap: 8px; }
+.mjt-me .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.mjt-me .melds { --w: var(--tm); }
+.mjt-me .flowers { --w: var(--tm); }
+.mjt-hand { --w: var(--tw); display: flex; flex-wrap: nowrap; align-items: flex-end; gap: 2px; overflow-x: auto; padding: 12px 2px 6px; scrollbar-width: none; }
+.mjt-hand .mt { cursor: default; transition: transform .12s ease; border: none; padding: 0; font: inherit; }
+.mjt-hand .mt.drawn { margin-left: calc(var(--tw) * .35); }
+.mjt-hand.live .mt.ok { cursor: pointer; }
+.mjt-hand.live .mt.ok:hover { transform: translateY(-4px); }
+.mjt-hand .mt.sel { transform: translateY(-11px) !important; box-shadow: inset 0 -2px 0 #ddd2b8, 0 calc(var(--tw) * .08) 0 #2f7d5a, 0 0 0 3px #f2c94c, 0 6px 10px rgba(0,0,0,.5); }
+.mjt-hand.live .mt:not(.ok) { filter: brightness(.62); }
+.mjt-hand .mt.hint::after { content: ""; position: absolute; left: 20%; right: 20%; bottom: -9px; height: 4px; border-radius: 2px; background: #67d69a; }
+.mjt-hand .mt.pick { transform: translateY(-11px); box-shadow: inset 0 -2px 0 #ddd2b8, 0 0 0 3px #8fb7f0, 0 6px 10px rgba(0,0,0,.5); }
+.mjt-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 42px; }
+.mjt-acts button { border-radius: 9px; padding: 9px 14px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.07); color: var(--ivory, #f5efe1); font-weight: 600; display: inline-flex; gap: 6px; align-items: center; --w: 16px; }
+.mjt-acts button.go { background: #f2c94c; color: #2a1d00; border-color: #f2c94c; }
+.mjt-acts button.win { background: #c0262d; color: #fff; border-color: #e0545b; }
+.mjt-acts button:disabled { opacity: .45; cursor: default; }
+.mjt-acts .msg { color: var(--muted, #aaa); font-size: .86rem; }
+.mjt-result { position: absolute; inset: 0; background: rgba(6,8,6,.78); backdrop-filter: blur(2px); display: grid; place-items: center; z-index: 5; border-radius: 12px; padding: 12px; }
+.mjt-result .mjt-rcard { background: #141a14; border: 1px solid rgba(242,201,76,.4); border-radius: 14px; padding: 16px 18px; width: min(560px, 100%); display: grid; gap: 10px; max-height: 100%; overflow: auto; }
+.mjt-result h3 { margin: 0; font-family: var(--f-display, serif); font-weight: 400; font-size: 1.5rem; color: #f2c94c; }
+.mjt-result .mjt-rhand { display: flex; flex-wrap: wrap; gap: 2px; --w: var(--tm); align-items: flex-end; }
+.mjt-result .mjt-rhand .gap { width: 8px; }
+.mjt-result table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+.mjt-result td { padding: 3px 4px; border-bottom: 1px solid rgba(255,255,255,.07); }
+.mjt-result td:last-child { text-align: right; font-family: var(--f-mono, monospace); }
+.mjt-result .tot td { font-weight: 700; color: #f2c94c; border-bottom: none; }
+.mjt-result .deltas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: .8rem; text-align: center; }
+.mjt-result .deltas div { background: rgba(255,255,255,.05); border-radius: 8px; padding: 5px; }
+.mjt-result .deltas b { display: block; font-family: var(--f-mono, monospace); font-size: .95rem; }
+.mjt-result .up { color: #67d69a; } .mjt-result .down { color: #f2786a; }
+.mjt-result .extra { font-size: .88rem; }
+.mjt-result button { justify-self: start; border-radius: 9px; padding: 10px 18px; border: none; background: #f2c94c; color: #2a1d00; font-weight: 700; }
+.mjt-toast { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); background: rgba(10,10,10,.88); color: #f2c94c; border: 1px solid rgba(242,201,76,.5); padding: 8px 18px; border-radius: 10px; font-family: var(--f-display, serif); font-size: 1.5rem; pointer-events: none; z-index: 6; animation: mjt-toast 1.1s ease forwards; white-space: nowrap; }
+@keyframes mjt-toast { 0% { opacity: 0; transform: translate(-50%, -30%) scale(.9); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
+@media (max-width: 640px) { .mjt { --tw: clamp(22px, 6.6vw, 40px); --ts: clamp(13px, 3.4vw, 20px); } .mjt-board { grid-template-columns: 1fr 1fr; } .mjt-center { grid-row: 3; grid-column: 1 / -1; } .mjt-opp.left { grid-row: 2; grid-column: 1; } .mjt-opp.right { grid-row: 2; grid-column: 2; } }
+@media (prefers-reduced-motion: reduce) { .mt.new, .mjt-toast { animation: none; } }
+`;
+  let cssDone = false;
+  function injectCSS() { if (cssDone) return; cssDone = true; const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }
+
+  const sortTiles = (a) => a.slice().sort((x, y) => x.t - y.t || (x.red - y.red) || x.id - y.id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function mount(root, opts) {
+    injectCSS();
+    const rules = opts.rules;
+    const G = MJ.newGame(rules, Object.assign({ names: opts.names }, opts.gameOpts || {}));
+    const hooks = opts.hooks || {};
+    let dead = false; let inHand = false; let index = opts.index !== false;
+    const wait = (ms) => (dead ? new Promise(() => {}) : (opts.wait ? opts.wait(ms) : new Promise((r) => setTimeout(r, ms))));
+    const sfx = (n) => { if (opts.sfx) opts.sfx(n); };
+    const tileHTML = (x, cls = '', attrs = '') => (x ? `<i class="mt ${cls}" style="--f:url(&quot;${face(x.t !== undefined ? x.t : x, x.red, rules, index)}&quot;)" ${attrs} title="${esc(MJ.tileName(x.t !== undefined ? x.t : x, rules))}"></i>` : '');
+    const typeHTML = (t, cls = '') => tileHTML({ t, red: false }, cls);
+    root.innerHTML = `<div class="mjt">
+      <div class="mjt-info"></div>
+      <div class="mjt-board">
+        <div class="mjt-opp top s2"></div>
+        <div class="mjt-opp left s3"></div>
+        <div class="mjt-center"><div class="pond p2"></div><div class="pond p3"></div><div class="mid"></div><div class="pond p1"></div><div class="pond p0"></div></div>
+        <div class="mjt-opp right s1"></div>
+      </div>
+      <div class="mjt-me s0"><div class="who"></div><div class="row"><div class="melds"></div><div class="flowers"></div></div><div class="mjt-hand"></div><div class="mjt-acts"></div></div>
+    </div>`;
+    const $ = (s) => root.querySelector(s);
+    const elOpp = (i) => root.querySelector(`.mjt-opp.s${i}`);
+    const handEl = $('.mjt-hand'); const actsEl = $('.mjt-acts');
+    let lastDiscard = null; let turnSeat = -1; const says = {};
+    let sel = null; let hintT = null;
+
+    function whoHTML(i) {
+      const H = G.H; const p = H && H.P[i];
+      const w = p ? p.wind : (i - G.dealer + 4) % 4;
+      const sc = rules === 'riichi' ? G.scores[i].toLocaleString() : (G.scores[i] > 0 ? '+' : '') + G.scores[i];
+      return `<span class="wind ${w === 0 ? 'dealer' : ''}" title="${MJ.WINDS[w]} seat${w === 0 ? ' (dealer)' : ''}">${'ESWN'[w]}</span><b>${esc(G.names[i])}</b>${p && p.riichi ? '<span class="rii">Riichi</span>' : ''}${says[i] ? `<span class="say">${esc(says[i])}</span>` : ''}<span class="pts">${sc}</span>`;
+    }
+    function meldHTML(m, i) {
+      return `<span class="meld">${m.tiles.map((x) => {
+        if (m.kind === 'ankan') { const k = m.tiles.indexOf(x); return k === 0 || k === 3 ? '<i class="mt back"></i>' : tileHTML(x); }
+        return tileHTML(x, x === m.calledTile ? 'side' : '');
+      }).join('')}</span>`;
+    }
+    function paintInfo() {
+      const H = G.H;
+      const parts = [`<span>Round <b>${MJ.WINDS[G.round]}</b></span>`, `<span>Hand <b>${G.handNo + 1}</b></span>`, `<span>Dealer <b>${esc(G.names[G.dealer])}</b></span>`];
+      if (rules === 'riichi') {
+        parts.push(`<span>Honba <b>${G.honba}</b></span>`, `<span>Riichi sticks <b>${G.sticks}</b></span>`);
+        if (H) parts.push(`<span class="dora">Dora ${H.doraInd.slice(0, H.doraShown).map((x) => tileHTML(x)).join('')}<span>→</span>${H.doraInd.slice(0, H.doraShown).map((x) => typeHTML(MJ.doraNext(x.t))).join('')}</span>`);
+      }
+      if (rules === 'hk') parts.push(`<span>Minimum <b>${G.opts.minFaan} faan</b></span>`);
+      if (rules === 'am') parts.push(`<span>Card <b>Casino World house card</b></span>`);
+      $('.mjt-info').innerHTML = parts.join('');
+    }
+    function paintOpp(i) {
+      const H = G.H; const p = H && H.P[i]; const el = elOpp(i);
+      el.classList.toggle('turn', turnSeat === i);
+      if (!p) { el.innerHTML = `<div class="who">${whoHTML(i)}</div>`; return; }
+      const show = H.result && H.result.type === 'draw' && rules === 'riichi' && H.result.tenpai[i];
+      el.innerHTML = `<div class="who">${whoHTML(i)}</div>
+        <div class="backs">${show ? sortTiles(p.hand).map((x) => tileHTML(x)).join('') : p.hand.map(() => '<i class="mt back"></i>').join('')}</div>
+        ${p.melds.length || p.flowers.length ? `<div class="melds">${p.melds.map((m) => meldHTML(m, i)).join('')}${p.flowers.length ? `<span class="flowers">${p.flowers.map((x) => tileHTML(x)).join('')}</span>` : ''}</div>` : ''}`;
+    }
+    function paintPonds() {
+      const H = G.H;
+      for (let i = 0; i < 4; i++) {
+        const el = root.querySelector('.pond.p' + i);
+        el.innerHTML = H ? H.P[i].discards.map((d) => tileHTML(d.tile, (d.riichi ? 'side ' : '') + (d.called ? 'called ' : '') + (d === lastDiscard ? 'last new' : ''))).join('') : '';
+      }
+      const mid = $('.mid');
+      mid.innerHTML = `<span>${MJ.WINDS[G.round]} round</span><b>${rules === 'am' ? 'American' : rules === 'hk' ? 'Hong Kong' : 'Riichi'}</b><span class="wall">${H ? H.wall.length : 0} in wall</span>`;
+    }
+    function paintMe(live) {
+      const H = G.H; const me = $('.mjt-me');
+      me.classList.toggle('turn', turnSeat === 0);
+      me.querySelector('.who').innerHTML = whoHTML(0);
+      if (!H) { handEl.innerHTML = ''; return; }
+      const p = H.P[0];
+      me.querySelector('.melds').innerHTML = p.melds.map((m) => meldHTML(m, 0)).join('');
+      me.querySelector('.flowers').innerHTML = p.flowers.map((x) => tileHTML(x)).join('');
+      const drawn = p.drawn && p.hand.includes(p.drawn) && p.hand.length % 3 === 2 ? p.drawn : null;
+      const rest = sortTiles(p.hand.filter((x) => x !== drawn));
+      const list = drawn ? rest.concat([drawn]) : rest;
+      handEl.classList.toggle('live', !!live);
+      handEl.innerHTML = list.map((x) => {
+        const ok = live && live.ok(x);
+        const cls = [x === drawn ? 'drawn' : '', ok ? 'ok' : '', sel === x ? 'sel' : '', live && live.picked && live.picked.includes(x) ? 'pick' : '', hintT !== null && live && ok && (x.t === hintT || (rules === 'am' && MJ.amType(x.t) === MJ.amType(hintT))) ? 'hint' : '', x === drawn && live === null ? 'new' : ''].join(' ');
+        return tileHTML(x, cls, `data-id="${x.id}" role="button" tabindex="${ok ? 0 : -1}" aria-label="${esc(MJ.tileName(x.t, rules))}"`);
+      }).join('');
+    }
+    function paintAll(live) { paintInfo(); for (let i = 1; i < 4; i++) paintOpp(i); paintPonds(); paintMe(live); }
+    function toast(txt) { const d = document.createElement('div'); d.className = 'mjt-toast'; d.textContent = txt; $('.mjt').appendChild(d); setTimeout(() => d.remove(), 1200); }
+    function say(i, txt) { says[i] = txt; if (i === 0) paintMe(curLive); else paintOpp(i); setTimeout(() => { if (says[i] === txt) { delete says[i]; if (!dead) { if (i === 0) paintMe(curLive); else paintOpp(i); } } }, 1500); }
+    let curLive = null;
+
+    // ---------- human agent ----------
+    function choose(live, buttons, msg) {
+      return new Promise((resolve) => {
+        curLive = live; sel = null;
+        paintMe(live);
+        const btns = buttons.map((b, k) => `<button type="button" class="${b.cls || ''}" data-k="${k}" ${b.disabled ? 'disabled' : ''}>${b.html}</button>`).join('');
+        actsEl.innerHTML = btns + (msg ? `<span class="msg">${msg}</span>` : '');
+        const done = (v) => { handEl.onclick = null; actsEl.onclick = null; handEl.onkeydown = null; curLive = null; sel = null; resolve(v); };
+        actsEl.onclick = (e) => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; const r = buttons[+b.dataset.k].act(); if (r !== undefined) done(r); else { paintMe(curLive); } };
+        const pickTile = (id) => {
+          const x = G.H.P[0].hand.find((y) => y.id === +id); if (!x || !live || !live.ok(x)) return;
+          const r = live.tap(x); if (r !== undefined) done(r); else paintMe(curLive);
+        };
+        handEl.onclick = (e) => { const t = e.target.closest('.mt[data-id]'); if (t) pickTile(t.dataset.id); };
+        handEl.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { const t = e.target.closest('.mt[data-id]'); if (t) { e.preventDefault(); pickTile(t.dataset.id); } } };
+      });
+    }
+    const human = {
+      async turn(G_, H, me, o) {
+        turnSeat = 0; paintAll(null);
+        if (hooks.onTurn) hooks.onTurn(G, H, o);
+        const table = (opts.hintBefore && opts.hintBefore()) ? MJ.discardTable(G, H, 0) : null;
+        hintT = table && table.length ? (rules === 'riichi' && MJ.riichiOpponents(H, 0) && G.opts.defense && table[0].s >= 1 ? table.slice().sort((a, b) => a.danger - b.danger || a.s - b.s)[0].t : table[0].t) : null;
+        let riichiMode = false;
+        const buttons = [];
+        const dTile = (x) => ({ type: 'discard', tile: x, riichi: riichiMode });
+        const finish = (x) => { const r = dTile(x); if (hooks.onDiscard) hooks.onDiscard(G, H, o, r); hintT = null; return r; };
+        const live = {
+          ok: (x) => (riichiMode ? o.riichi.includes(x) : o.discards.includes(x)),
+          tap: (x) => { if (sel === x || opts.oneTap) return finish(x); sel = x; if (hooks.onSelect) hooks.onSelect(G, H, x); return undefined; }
+        };
+        if (o.tsumo) buttons.push({ cls: 'win', html: rules === 'riichi' ? 'Tsumo' : 'Mahjong', act: () => ({ type: 'tsumo' }) });
+        if (o.riichi) buttons.push({ cls: 'go', html: 'Riichi', act: () => { riichiMode = !riichiMode; sel = null; actsEl.querySelector('.go').textContent = riichiMode ? 'Cancel riichi' : 'Riichi'; actsEl.querySelector('.msg').textContent = riichiMode ? 'Pick the discard that keeps you ready.' : msgBase; return undefined; } });
+        (o.ankan || []).forEach((t) => buttons.push({ html: 'Kong ' + typeHTML(t), act: () => ({ type: 'ankan', t }) }));
+        (o.kakan || []).forEach((mi) => buttons.push({ html: 'Add kong ' + typeHTML(H.P[0].melds[mi].t), act: () => ({ type: 'kakan', meld: mi }) }));
+        (o.swaps || []).forEach((sw) => buttons.push({ html: 'Swap ' + tileHTML(sw.tile) + ' for ' + esc(G.names[sw.owner]) + '’s joker', act: () => ({ type: 'swap', swap: sw }) }));
+        if (o.discards.length === 1 && H.P[0].riichi && !o.tsumo) { await wait(500); return finish(o.discards[0]); }
+        const msgBase = o.tsumoInvalid ? (o.tsumoInvalid.noYaku ? 'Complete shape, but no yaku: you cannot win this tile.' : `Complete, but only ${o.tsumoInvalid.faan} faan (need ${G.opts.minFaan}).`) : (H.P[0].riichi ? 'In riichi: your drawn tile goes out.' : 'Tap a tile, tap again to discard.');
+        return choose(live, buttons, msgBase);
+      },
+      async claim(G_, H, me, options, tile, from) {
+        paintAll(null);
+        if (hooks.onClaim) hooks.onClaim(G, H, options, tile, from);
+        const buttons = options.map((o) => {
+          let html;
+          if (o.type === 'win') html = rules === 'riichi' ? 'Ron' : 'Mahjong';
+          else if (o.type === 'pon') html = 'Pung ' + typeHTML(tile.t) + typeHTML(tile.t) + typeHTML(tile.t);
+          else if (o.type === 'minkan') html = 'Kong ' + typeHTML(tile.t);
+          else if (o.type === 'chi') html = 'Chow ' + [tile].concat(o.use).sort((a, b) => a.t - b.t).map((x) => tileHTML(x)).join('');
+          else if (o.type === 'call') html = o.label + ' ' + o.use.concat([tile]).map((x) => tileHTML(x)).join('');
+          return { cls: o.type === 'win' ? 'win' : '', html, act: () => { if (hooks.onClaimChoice) hooks.onClaimChoice(G, H, options, o, tile); return o; } };
+        });
+        buttons.push({ html: 'Pass', act: () => { if (hooks.onClaimChoice) hooks.onClaimChoice(G, H, options, null, tile); return null; } });
+        return choose(null, buttons, `${esc(G.names[from])} discarded ${esc(MJ.tileName(tile.t, rules))}.`);
+      },
+      async notice(G_, H, me, options, tile) {
+        if (hooks.onNotice) hooks.onNotice(G, H, options, tile);
+      },
+      async charleston(G_, H, me, dir, label) {
+        paintAll(null);
+        const picked = [];
+        if (hooks.onCharleston) hooks.onCharleston(G, H, dir, label);
+        const live = {
+          picked,
+          ok: (x) => x.t !== MJ.JOKER,
+          tap: (x) => { const k = picked.indexOf(x); if (k >= 0) picked.splice(k, 1); else if (picked.length < 3) picked.push(x); actsEl.querySelector('button').disabled = picked.length !== 3; return undefined; }
+        };
+        return choose(live, [{ cls: 'go', html: 'Pass 3 tiles', disabled: true, act: () => (picked.length === 3 ? picked.slice() : undefined) }, { html: 'Coach pick', act: () => { picked.length = 0; MJ.AI.charleston(G, H, 0).forEach((x) => picked.push(x)); actsEl.querySelector('button').disabled = false; return undefined; } }], esc(label) + '. Pick 3 tiles (jokers never pass).');
+      },
+      async secondCharleston() {
+        paintAll(null);
+        return choose(null, [{ cls: 'go', html: 'Second Charleston', act: () => true }, { html: 'Stop passing', act: () => false }], 'Everyone passed three times. Pass three more rounds?');
+      }
+    };
+    const aiAgent = {
+      async turn(G_, H, i, o) { turnSeat = i; paintOpp(i); await wait(o.tsumo ? 250 : 420); return MJ.AI.turn(G, H, i, o); },
+      async claim(G_, H, i, o, tile) { return MJ.AI.claim(G, H, i, o, tile); },
+      async charleston(G_, H, i) { return MJ.AI.charleston(G, H, i); },
+      async secondCharleston() { return true; }
+    };
+    const agents = [human, aiAgent, aiAgent, aiAgent];
+
+    async function onEvent(type, d) {
+      if (dead) return new Promise(() => {});
+      if (hooks.onEvent) hooks.onEvent(type, d, G);
+      if (type === 'deal') { lastDiscard = null; turnSeat = G.dealer; paintAll(null); sfx('shuffle'); await wait(500); }
+      else if (type === 'draw') { if (d.seat === 0) { turnSeat = 0; paintMe(null); paintPonds(); } else { paintOpp(d.seat); paintPonds(); } if (d.rinshan && d.seat !== 0) await wait(200); }
+      else if (type === 'discard') {
+        lastDiscard = G.H.P[d.seat].discards[G.H.P[d.seat].discards.length - 1];
+        if (d.riichi) { say(d.seat, 'Riichi!'); toast((d.seat === 0 ? 'You' : G.names[d.seat]) + ': Riichi'); sfx('bonus'); }
+        sfx('tile'); paintPonds(); if (d.seat === 0) paintMe(null); else paintOpp(d.seat);
+        await wait(d.seat === 0 ? 120 : 260);
+      } else if (type === 'call') {
+        const nm = { pon: 'Pung', chi: 'Chow', minkan: 'Kong', am: ['', '', '', 'Pung', 'Kong', 'Quint', 'Sextet'][d.meld.tiles.length] }[d.meld.kind];
+        say(d.seat, nm + '!'); sfx('call'); turnSeat = d.seat; lastDiscard = null; paintAll(null); await wait(650);
+      } else if (type === 'kan') { say(d.seat, 'Kong!'); sfx('call'); paintAll(null); await wait(600); }
+      else if (type === 'flower') { say(d.seat, 'Flower'); paintAll(null); await wait(300); }
+      else if (type === 'swap') { say(d.seat, 'Joker swap'); paintAll(null); await wait(500); }
+      else if (type === 'charleston') { paintAll(null); await wait(350); }
+      else if (type === 'riichiStick') { paintAll(null); }
+      else if (type === 'end') { turnSeat = -1; paintAll(null); }
+    }
+
+    function resultHTML(res) {
+      const H = G.H;
+      let h = '';
+      const dl = `<div class="deltas">${[0, 1, 2, 3].map((i) => `<div>${esc(G.names[i])}<b class="${res.net[i] > 0 ? 'up' : res.net[i] < 0 ? 'down' : ''}">${res.net[i] > 0 ? '+' : ''}${res.net[i]}</b></div>`).join('')}</div>`;
+      if (res.type === 'draw') {
+        h = `<h3>${rules === 'am' ? 'Wall game' : 'Exhaustive draw'}</h3><p class="extra">The wall ran out with no winner.${rules === 'riichi' ? ' Ready (tenpai) hands: ' + (res.tenpai.map((t, i) => (t ? G.names[i] : null)).filter(Boolean).join(', ') || 'none') + '. Players not ready pay 3,000 split among the ready hands.' : rules === 'hk' ? ' The dealer deals again.' : ' Nobody pays; the deal passes right.'}</p>`;
+      } else {
+        const w = res.winner; const inf = res.info;
+        const title = (w === 0 ? 'You win' : esc(G.names[w]) + ' wins') + (res.tsumo ? ' by self-draw' : ' off ' + (res.from === 0 ? 'your discard' : esc(G.names[res.from]) + '’s discard'));
+        const p = H.P[w];
+        const handTiles = sortTiles(res.tsumo ? p.hand.filter((x) => x !== res.tile) : p.hand);
+        const hand = `<div class="mjt-rhand">${handTiles.map((x) => tileHTML(x)).join('')}<span class="gap"></span>${tileHTML(res.tile, 'last')}<span class="gap"></span>${p.melds.map((m) => meldHTML(m, w)).join('<span class="gap"></span>')}${p.flowers.length ? '<span class="gap"></span>' + p.flowers.map((x) => tileHTML(x)).join('') : ''}</div>`;
+        let tbl = '';
+        if (rules === 'riichi') {
+          tbl = `<table>${inf.yaku.map(([n, v]) => `<tr><td>${esc(n)}</td><td>${inf.yakuman ? 'Yakuman' : v + ' han'}</td></tr>`).join('')}
+            <tr class="tot"><td>${inf.yakuman ? '' : inf.han + ' han' + (inf.fu ? ' · ' + inf.fu + ' fu' : '')} ${inf.name ? '· ' + inf.name : ''}</td><td>${(res.deltas[w] - (res.riichiSticks || 0) * 1000).toLocaleString()} pts</td></tr></table>`;
+          if (res.riichiSticks) tbl += `<p class="extra">Plus ${res.riichiSticks} riichi stick${res.riichiSticks > 1 ? 's' : ''} (${(res.riichiSticks * 1000).toLocaleString()}) from the table.</p>`;
+        } else if (rules === 'hk') {
+          tbl = `<table>${inf.items.map(([n, v]) => `<tr><td>${esc(n)}</td><td>${v >= 13 ? 'Limit' : v + ' faan'}</td></tr>`).join('')}
+            <tr class="tot"><td>${inf.faan} faan${inf.limit ? ' (limit)' : ''} = ${inf.units} unit${inf.units > 1 ? 's' : ''}</td><td>${res.tsumo ? 'each pays ' + 2 * inf.units : 'discarder pays ' + 2 * inf.units + ', others ' + inf.units}</td></tr></table>`;
+        } else {
+          tbl = `<table><tr><td>${esc(inf.line.cat)} · ${esc(cardText(inf.line))}</td><td>${inf.line.val} pts</td></tr>${inf.jokerless ? '<tr><td>Jokerless bonus</td><td>x2</td></tr>' : ''}
+            <tr class="tot"><td>Hand value ${inf.value}</td><td>${res.tsumo ? 'each pays ' + 2 * inf.value : 'discarder pays ' + 2 * inf.value + ', others ' + inf.value}</td></tr></table>`;
+        }
+        h = `<h3>${title}</h3>${hand}${tbl}`;
+      }
+      return h + dl;
+    }
+    function cardText(line) { return line.text.replace(/\.[abc]/g, ''); }
+
+    async function handLoop() {
+      while (!dead) {
+        inHand = true;
+        const res = await MJ.playHand(G, agents, { event: onEvent });
+        if (dead) return;
+        // settle (the host may move money) before the table reports itself idle
+        let extra = '';
+        if (hooks.onHandEnd) extra = (await hooks.onHandEnd(res, G)) || '';
+        inHand = false;
+        if (dead) return;
+        if (res.type === 'win') { sfx(res.winner === 0 ? 'win' : 'lose'); toast(res.winner === 0 ? (rules === 'riichi' ? (res.tsumo ? 'Tsumo!' : 'Ron!') : 'Mahjong!') : (G.names[res.winner] + (rules === 'riichi' ? (res.tsumo ? ': Tsumo' : ': Ron') : ': Mahjong'))); }
+        await wait(1300);
+        if (dead) return;
+        const ov = document.createElement('div'); ov.className = 'mjt-result';
+        ov.innerHTML = `<div class="mjt-rcard">${resultHTML(res)}${extra ? `<div class="extra">${extra}</div>` : ''}<button type="button">Next hand</button></div>`;
+        $('.mjt').appendChild(ov);
+        const btn = ov.querySelector('button');
+        if (opts.canContinue && !opts.canContinue()) btn.textContent = 'Continue';
+        btn.focus({ preventScroll: true });
+        await new Promise((r) => (btn.onclick = r));
+        ov.remove();
+        if (opts.beforeNext) { const ok = await opts.beforeNext(); if (!ok) return; }
+        G.H = null;
+      }
+    }
+    paintAll(null);
+    return {
+      G,
+      start() { handLoop(); },
+      busy: () => inHand,
+      destroy() { dead = true; },
+      setIndex(v) { index = v; if (G.H) paintAll(curLive); },
+      repaint() { paintAll(curLive); },
+      tileHTML, typeHTML, face, cardText
+    };
+  }
+  window.MJT = { mount, face };
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const KEY = 'mjt:v1';
+  const load = (k, d) => { try { const v = localStorage.getItem(KEY + ':' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+  const save = (k, v) => { try { localStorage.setItem(KEY + ':' + k, JSON.stringify(v)); } catch (e) { /* storage off */ } };
+  const R = Object.assign({ rules: 'riichi', coach: 'after', speed: 'normal', tap: 'two', index: 'on', faan: '3', red: 'on', def: 'on' }, load('settings', {}));
+  const blankStats = () => ({ graded: 0, best: 0, good: 0, slow: 0, back: 0, hands: 0, wins: 0, dealIns: 0, score: 0, misses: [] });
+  let STATS = load('stats', {});
+  const st = () => (STATS[R.rules] = STATS[R.rules] || blankStats());
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let T = null; // table controller
+  let S = {}; // per-turn coach state
+  const NAMES = { hk: ['You', 'Wing', 'Kit', 'Ming'], riichi: ['You', 'Haruto', 'Yui', 'Sora'], am: ['You', 'Bev', 'Ruth', 'Dot'] };
+  const tileH = (t, cls) => T ? T.typeHTML(t, cls || '') : '';
+  const tname = (t) => MJ.tileName(t, R.rules);
+  const shTxt = (s) => (s === -1 ? 'complete' : s === 0 ? 'ready (tenpai)' : s + ' away');
+  const speedMul = () => ({ fast: 0.35, slow: 1.6 }[R.speed] || 1);
+
+  function start() {
+    if (T) T.destroy();
+    S = {};
+    const root = $('#tableRoot'); root.innerHTML = '';
+    T = MJT.mount(root, {
+      rules: R.rules, names: NAMES[R.rules], index: R.index === 'on', oneTap: R.tap === 'one',
+      gameOpts: { minFaan: +R.faan, red: R.red === 'on', defense: R.def === 'on' },
+      wait: (ms) => new Promise((r) => setTimeout(r, ms * speedMul())),
+      hintBefore: () => R.coach === 'before',
+      hooks: { onTurn, onDiscard, onClaim, onClaimChoice, onNotice, onCharleston, onHandEnd, onSelect }
+    });
+    document.querySelectorAll('#ruleSeg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.r === R.rules)));
+    $('#coachNow').innerHTML = `<h2>Coach</h2><p class="subtle">Dealing the first hand. You sit at the bottom; play runs to your right (counter-clockwise).</p>`;
+    $('#coachLast').innerHTML = `<h2>Last decision</h2><p class="subtle">Your discards are graded on tile efficiency: how few tiles you are from ready, then how many unseen tiles would improve you.</p>`;
+    renderStats(); renderRef();
+    T.start();
+  }
+
+  // ---------- coach: discards ----------
+  function rowsHTML(G, H, tab, mine) {
+    if (R.rules === 'am') {
+      return `<table class="dt"><tr><th>Discard</th><th>Closest hand after</th><th class="n">Needs</th></tr>${tab.slice(0, 5).map((r) => `<tr class="${mine === r.t ? 'me' : ''}"><td class="t1">${tileH(r.t)}</td><td>${r.top[0] ? cardHTML(r.top[0].inst) : '–'}</td><td class="n">${r.miss}</td></tr>`).join('')}</table>`;
+    }
+    const riichiOpp = R.rules === 'riichi' && MJ.riichiOpponents(H, 0);
+    return `<table class="dt"><tr><th>Discard</th><th>After</th><th>Tiles that help</th>${riichiOpp ? '<th>Deal-in risk</th>' : ''}</tr>${tab.slice(0, 6).map((r) => `<tr class="${mine === r.t ? 'me' : ''}"><td class="t1">${tileH(r.t)}</td><td>${shTxt(r.s)}</td><td><span class="accw"><b>${r.u}</b><span class="acc">${r.acc.slice(0, 9).map((k) => tileH(k)).join('')}${r.acc.length > 9 ? '…' : ''}</span></span></td>${riichiOpp ? `<td><span class="danger"><i style="width:${r.danger * 10}%;background:${r.danger <= 2 ? 'var(--good)' : r.danger <= 5 ? 'var(--warn)' : 'var(--bad)'}"></i></span></td>` : ''}</tr>`).join('')}</table>`;
+  }
+  function cardHTML(inst) {
+    // colour each token by its suit variable, numbers shown as instantiated
+    const ln = inst.line; const cls = { a: 'ga', b: 'gb', c: 'gc' };
+    let k = 0;
+    return `<span class="tx">${ln.text.split(' ').map((tok) => {
+      const [body, sv] = tok.split('.');
+      const shown = body.split('').map((ch) => { const run = inst.runs[k]; void run; return ch in { x: 1, y: 1, z: 1, u: 1, v: 1 } ? String(inst.x + 'xyzuv'.indexOf(ch)) : ch; }).join('');
+      return `<span class="${sv ? cls[sv] : 'gn'}">${shown}</span>`;
+    }).join(' ')}</span>`;
+  }
+  function amSuitNote(inst) {
+    const names = ['Craks', 'Dots', 'Bams'];
+    const keys = Object.keys(inst.sm);
+    return keys.length ? keys.map((k) => `<span class="${{ a: 'ga', b: 'gb', c: 'gc' }[k]}">${names[inst.sm[k]]}</span>`).join(' · ') : '';
+  }
+  function onTurn(G, H, o) {
+    const tab = MJ.discardTable(G, H, 0);
+    S.tab = tab; S.o = o; S.G = G; S.H = H;
+    let h = '<h2>Your turn</h2>';
+    if (o.tsumo) h += `<p><b class="grade best">Winning hand</b><br>Press <b>${R.rules === 'riichi' ? 'Tsumo' : 'Mahjong'}</b> to claim it.</p>`;
+    if (o.tsumoInvalid) h += `<p class="subtle">${o.tsumoInvalid.noYaku ? 'Your tiles form a complete shape, but there is no yaku, so it is not a legal win. Keep going.' : `Complete, but worth ${o.tsumoInvalid.faan} faan. The table needs ${G.opts.minFaan}.`}</p>`;
+    if (R.rules === 'am') {
+      const exps = MJ.amExps(H.P[0].melds);
+      const list = MJ.amEval(H.P[0].hand, exps);
+      const seen = new Set(); const top = [];
+      for (const r of list) { if (seen.has(r.inst.line.id)) continue; seen.add(r.inst.line.id); top.push(r); if (top.length === 3) break; }
+      h += `<p class="subtle">Closest hands on the card right now:</p><div class="lines">${top.map((r) => `<div class="cl">${cardHTML(r.inst)}<small>${esc(r.inst.line.cat)} · ${amSuitNote(r.inst)} · ${r.inst.line.concealed ? 'concealed' : 'exposed OK'} · ${r.inst.line.val} pts · <b>needs ${r.miss}</b></small></div>`).join('')}</div>`;
+      h += `<p class="subtle" style="margin-top:8px">Best discards (fewest tiles still needed, then the most hands still in reach):</p>` + rowsHTML(G, H, tab);
+    } else {
+      const b = tab[0];
+      h += `<p>Best you can be after this discard: <b>${shTxt(b.s)}</b>.</p>`;
+      if (o.riichi) {
+        const r = tab.find((x) => o.riichi.some((y) => y.t === x.t));
+        h += `<p class="subtle">You can declare <b>riichi</b>: discard ${tileH(r.t)} and you wait on ${r.acc.map((k) => tileH(k)).join('')} (${r.u} left). Riichi is worth 1 han, opens ura dora, and locks your hand.</p>`;
+      }
+      if (R.rules === 'riichi' && MJ.riichiOpponents(H, 0)) h += `<p class="subtle">An opponent is in riichi. Tiles they discarded (genbutsu) are 100% safe; suji and honors already out are next safest. If you are 2+ away, fold.</p>`;
+      h += rowsHTML(G, H, tab);
+    }
+    $('#coachNow').innerHTML = h;
+  }
+  function onSelect(G, H, x) {
+    if (!S.tab) return;
+    const row = S.tab.find((r) => (R.rules === 'am' ? MJ.amType(r.t) === MJ.amType(x.t) : r.t === x.t));
+    if (!row) return;
+    const now = $('#coachNow'); const old = now.querySelector('.dt'); if (old) old.outerHTML = rowsHTML(G, H, S.tab, row.t);
+  }
+  function grade(G, H, r) {
+    const tab = S.tab; if (!tab || !tab.length) return null;
+    const t = r.tile.t;
+    if (R.rules === 'am') {
+      const row = tab.find((x) => MJ.amType(x.t) === MJ.amType(t)); const best = tab[0];
+      let g;
+      if (t === MJ.JOKER) g = 'back';
+      else if (row.miss > best.miss) g = 'back';
+      else if (row.score >= best.score * 0.92) g = 'best';
+      else if (row.score >= best.score * 0.7) g = 'good';
+      else g = 'slow';
+      const why = t === MJ.JOKER ? 'Never throw a joker: it fills any pung, kong or quint.' : `After ${esc(tname(t))} your closest hand needs ${row.miss} (${row.viable} hand${row.viable === 1 ? '' : 's'} within one more). Best was ${esc(tname(best.t))}: needs ${best.miss}, ${best.viable} within one more.`;
+      return { g, row, best, why };
+    }
+    const row = tab.find((x) => x.t === t);
+    let best = tab[0];
+    const defend = R.rules === 'riichi' && MJ.riichiOpponents(H, 0) && !H.P[0].riichi && best.s >= 1;
+    let g;
+    if (defend) {
+      const safe = tab.slice().sort((a, b) => a.danger - b.danger || a.s - b.s || b.u - a.u)[0];
+      if (row.danger <= safe.danger) g = 'best'; else if (row.danger <= 3) g = 'good'; else g = 'risky';
+      return { g, row, best: safe, why: `Facing riichi while ${shTxt(best.s)}: the job is not to deal in. ${esc(tname(t))} has risk ${row.danger}/10; the safest tile was ${esc(tname(safe.t))} (${safe.danger}/10).` };
+    }
+    if (row.s > best.s) g = 'back';
+    else if (row.u >= best.u) g = 'best';
+    else if (row.u >= best.u * 0.8) g = 'good';
+    else g = 'slow';
+    let why = `After ${esc(tname(t))}: ${shTxt(row.s)}, ${row.u} tiles help. Best was ${esc(tname(best.t))}: ${shTxt(best.s)}, ${best.u} tiles help.`;
+    if (g === 'best') why = `${esc(tname(t))} keeps you ${shTxt(row.s)} with the most tiles that help (${row.u}).`;
+    if (S.o && S.o.riichi && !r.riichi && S.o.riichi.includes(r.tile)) why += ' You could also have declared riichi here.';
+    return { g, row, best, why };
+  }
+  const GL = { best: 'Best', good: 'Close', slow: 'Slower', back: 'Step back', risky: 'Risky' };
+  function onDiscard(G, H, o, r) {
+    const res = grade(G, H, r);
+    if (!res) return;
+    const s = st(); s.graded++; s[res.g === 'risky' ? 'back' : res.g]++;
+    if (res.g !== 'best' && res.g !== 'good') {
+      s.misses.unshift({ r: R.rules, you: r.tile.t, best: res.best.t, g: res.g, why: res.why.replace(/<[^>]+>/g, '') });
+      s.misses = s.misses.slice(0, 8);
+    }
+    save('stats', STATS);
+    $('#coachLast').innerHTML = `<h2>Last decision</h2><span class="grade ${res.g}">${GL[res.g]}</span><p>You threw ${tileH(r.tile.t)}${r.riichi ? ' and declared riichi' : ''}. ${res.why}</p>${res.g !== 'best' ? `<p class="subtle">Coach pick: ${tileH(res.best.t)}</p>` : ''}`;
+    $('#coachNow').innerHTML = `<h2>Coach</h2><p class="subtle">Waiting for the other players.</p>`;
+    renderStats();
+  }
+  // ---------- coach: calls ----------
+  function onClaim(G, H, options, tile, from) {
+    const rec = MJ.AI.claim(G, H, 0, options, tile);
+    S.claimRec = rec;
+    let why = '';
+    if (rec && rec.type === 'win') why = 'Take it: this tile completes a legal winning hand.';
+    else if (R.rules === 'am') {
+      if (rec) why = `Expose it: the ${rec.label.toLowerCase()} moves you closer to a hand on the card that allows exposures.`;
+      else why = 'Pass: exposing this does not bring you closer to a hand you can make, and it would rule out every concealed (C) hand.';
+    } else if (rec) {
+      const t = tile.t;
+      why = (MJ.isDragon(t) || t === 27 + H.P[0].wind || t === 27 + G.round) ? `Call it: a pung of ${esc(tname(t))} is worth ${R.rules === 'riichi' ? '1 han (yakuhai) and gives your open hand a yaku' : '1 faan'}.` : `Call it: it gets you closer and your hand keeps ${R.rules === 'riichi' ? 'a yaku when open' : 'its value'}.`;
+    } else why = R.rules === 'riichi' ? 'Pass: calling opens your hand. Without a yakuhai pung, all-simples or a flush, an open hand usually has no yaku and cannot win. Riichi needs a closed hand.' : 'Pass: this call does not build toward the faan you need, and an open hand loses the concealed-hand faan.';
+    $('#coachNow').innerHTML = `<h2>Call or pass?</h2><p>${esc(G.names[from])} discarded ${tileH(tile.t)}.</p><p class="subtle">Coach: <b>${rec ? (rec.type === 'win' ? (R.rules === 'riichi' ? 'Ron' : 'Mahjong') : rec.type === 'call' ? rec.label : { pon: 'Pung', chi: 'Chow', minkan: 'Kong' }[rec.type]) : 'Pass'}</b>. ${why}</p>`;
+  }
+  function onClaimChoice(G, H, options, choice) {
+    const rec = S.claimRec; const same = (!rec && !choice) || (rec && choice && rec.type === choice.type);
+    $('#coachLast').innerHTML = `<h2>Last decision</h2><span class="grade ${same ? 'best' : 'slow'}">${same ? 'Agreed' : 'Coach differs'}</span><p class="subtle">${same ? 'Same call the coach would make.' : `The coach would have ${rec ? 'called' : 'passed'}. Calls are judgment; this one is not counted in your accuracy.`}</p>`;
+  }
+  function onNotice(G, H, options, tile) {
+    const b = options.find((o) => o.type === 'winBlocked'); if (!b) return;
+    const msg = b.reason === 'furiten' ? `${esc(tname(tile.t))} would complete your hand, but you are <b>furiten</b>: one of your waits is already in your own discards (or you passed a win since your last draw). You may only win by self-draw.` : b.reason === 'no yaku' ? `${esc(tname(tile.t))} completes your shape, but the hand has <b>no yaku</b>, so you cannot ron.` : `${esc(tname(tile.t))} completes your hand, but it is under the ${G.opts.minFaan}-faan minimum.`;
+    $('#coachLast').innerHTML = `<h2>Missed win</h2><span class="grade slow">Heads up</span><p>${msg}</p>`;
+  }
+  function onCharleston(G, H, dir, label) {
+    const pick = MJ.AI.charleston(G, H, 0);
+    const exps = [];
+    const list = MJ.amEval(H.P[0].hand, exps);
+    const seen = new Set(); const top = [];
+    for (const r of list) { if (seen.has(r.inst.line.id)) continue; seen.add(r.inst.line.id); top.push(r); if (top.length === 3) break; }
+    $('#coachNow').innerHTML = `<h2>Charleston</h2><p>${esc(label)}.</p><p class="subtle">Keep jokers, flowers and tiles that fit your closest hands; pass the loners. Coach would pass ${pick.map((x) => tileH(x.t)).join('')}.</p><div class="lines">${top.map((r) => `<div class="cl">${cardHTML(r.inst)}<small>${esc(r.inst.line.cat)} · ${amSuitNote(r.inst)} · needs ${r.miss}</small></div>`).join('')}</div>`;
+  }
+  function onHandEnd(res, G) {
+    const s = st(); s.hands++;
+    if (res.type === 'win' && res.winner === 0) s.wins++;
+    if (res.type === 'win' && res.from === 0) s.dealIns++;
+    s.score += res.net[0];
+    save('stats', STATS); renderStats();
+    let tip = '';
+    if (res.type === 'win' && res.from === 0) tip = 'You dealt into this hand. Watch for opponents with several calls or a riichi, and play safer tiles when you are far from ready.';
+    else if (res.type === 'win' && res.winner === 0) tip = 'Nice hand.';
+    $('#coachNow').innerHTML = `<h2>Hand over</h2><p class="subtle">${tip || 'Review the result, then deal the next hand.'}</p>`;
+    return '';
+  }
+  function renderStats() {
+    const s = st(); const acc = s.graded ? Math.round(((s.best + s.good) / s.graded) * 100) : null;
+    $('#mAcc').textContent = acc === null ? '–' : acc + '%';
+    $('#mWin').textContent = s.wins + ' / ' + s.hands;
+    $('#coachStats').innerHTML = `<h2>${MJ.RULESETS[R.rules].name} stats</h2><div class="stats">
+      <div><small>Graded</small><b>${s.graded}</b></div><div><small>Best</small><b>${s.best}</b></div><div><small>Close</small><b>${s.good}</b></div>
+      <div><small>Slower</small><b>${s.slow}</b></div><div><small>Step back</small><b>${s.back}</b></div><div><small>Dealt in</small><b>${s.dealIns}</b></div></div>
+      <p class="subtle" style="margin-top:8px">Net ${R.rules === 'riichi' ? 'points' : R.rules === 'hk' ? 'units' : 'card points'}: <b>${s.score > 0 ? '+' : ''}${s.score.toLocaleString()}</b></p>`;
+    $('#coachMisses').innerHTML = `<h2>Recent misses</h2>` + (s.misses.length ? `<ul class="misses">${s.misses.map((m) => `<li><span class="grade ${m.g}">${GL[m.g]}</span> ${tileH(m.you)} → ${tileH(m.best)}<br><span class="subtle">${esc(m.why)}</span></li>`).join('')}</ul>` : '<p class="subtle">None yet.</p>');
+  }
+
+  // ---------- reference ----------
+  const REF = {
+    hk: () => `<div class="refgrid">
+      <div class="panel"><h3>How a hand works</h3><ul>
+        <li>144 tiles: three suits 1-9, four winds, three dragons, plus 8 flowers and seasons. Flowers are set aside for a replacement tile and can score.</li>
+        <li>Win with four sets (chow = run of 3 in a suit, pung = 3 alike, kong = 4 alike) plus a pair, or Thirteen Orphans.</li>
+        <li>Chow only from the player on your left; pung, kong or win from anyone. A win beats a pung, a pung beats a chow.</li>
+        <li>You need the table minimum (default 3 faan) to declare. There is no furiten rule.</li>
+        <li>Payment (half-shooter): on a discard win the discarder pays 2 units, the other two pay 1. Self-draw: everyone pays 2.</li>
+        <li>The dealer keeps the deal on a dealer win or a drawn hand.</li></ul></div>
+      <div class="panel"><h3>Faan table</h3><table>
+        ${[['Self-drawn', 1], ['Concealed hand (no calls)', 1], ['No flowers', 1], ['Seat flower / season', '1 each'], ['All four flowers or seasons', 2], ['All chows', 1], ['Dragon pung', '1 each'], ['Seat wind / prevailing wind pung', '1 each'], ['Last tile, kong replacement, robbing a kong', '1 each'], ['Mixed orphans (all 1s, 9s, honors)', 1], ['All pungs', 3], ['Mixed one suit (one suit + honors)', 3], ['Small three dragons', 5], ['Small four winds', 6], ['Full flush', 7], ['Great three dragons', 8], ['Four concealed pungs', 8], ['All honors, all terminals, great four winds, Thirteen Orphans, nine gates, four kongs, heavenly/earthly hand', 'Limit (13)']].map(([a, b]) => `<tr><td>${a}</td><td class="n">${b}</td></tr>`).join('')}</table></div>
+      <div class="panel"><h3>Units by faan</h3><table><tr>${MJ.HK_UNITS.map((u, f) => `<td class="n">${f}</td>`).join('')}</tr><tr>${MJ.HK_UNITS.map((u) => `<td class="n">${u}</td>`).join('')}</tr></table><p class="subtle">Top row faan, bottom row units (capped at 13 faan).</p>
+        <h3 style="margin-top:10px">Strategy</h3><ul><li>Plan the 3 faan early: a flush (keep one suit + honors), a dragon pung, or all pungs. A plain concealed self-draw with no flowers is exactly 3.</li><li>Pung dragons and your seat or prevailing wind as soon as they come; they are faan you cannot get any other way.</li><li>Calling a chow costs the concealed-hand faan; only chow when it keeps a flush or the hand already has its faan.</li><li>Lone non-value winds are the first tiles out; keep value honors while they are live.</li></ul></div></div>`,
+    riichi: () => `<div class="refgrid">
+      <div class="panel"><h3>How a hand works</h3><ul>
+        <li>136 tiles (one red 5 per suit by default). Win with four sets plus a pair, seven pairs, or Thirteen Orphans.</li>
+        <li>Every win needs at least one <b>yaku</b>. Dora add han but are not yaku.</li>
+        <li><b>Riichi</b>: closed and ready, pay 1,000 to declare. +1 han, ippatsu and ura dora become possible, and your hand locks.</li>
+        <li><b>Furiten</b>: if any of your waits is in your own discards, or you passed a win since your last draw, you can only win by tsumo.</li>
+        <li>Chi only from the left; pon, kan or ron from anyone. Exhaustive draw: not-ready players pay 3,000 split to ready players.</li>
+        <li>Everyone starts at 25,000. The dealer keeps the deal on a dealer win or when ready at a draw; each repeat adds a 300-point honba.</li></ul></div>
+      <div class="panel"><h3>Yaku</h3><table>
+        ${[['Riichi / Menzen tsumo / Pinfu / Iipeikou', '1 (closed)'], ['Ippatsu', 1], ['Tanyao (all simples)', 1], ['Yakuhai (dragon, seat or round wind pung)', '1 each'], ['Haitei, houtei, rinshan, chankan', 1], ['Double riichi, chiitoitsu, toitoi, sanankou, sankantsu, sanshoku doukou, shousangen, honroutou', 2], ['Sanshoku doujun, ittsu, chanta', '2 (1 open)'], ['Junchan, honitsu', '3 (2 open)'], ['Ryanpeikou', '3 (closed)'], ['Chinitsu', '6 (5 open)'], ['Kokushi, suuankou, daisangen, shousuushii, daisuushii, tsuuiisou, chinroutou, ryuuiisou, chuuren, suukantsu, tenhou, chiihou', 'Yakuman']].map(([a, b]) => `<tr><td>${a}</td><td class="n">${b}</td></tr>`).join('')}</table></div>
+      <div class="panel"><h3>Points</h3><p class="subtle">Base = fu × 2^(han+2). Non-dealer ron pays 4× base, dealer ron 6×; tsumo splits it (dealer pays double). Rounded up to 100.</p><table>
+        ${[['Mangan (5 han, or base over 2,000)', '8,000 / 12,000'], ['Haneman (6-7 han)', '12,000 / 18,000'], ['Baiman (8-10)', '16,000 / 24,000'], ['Sanbaiman (11-12)', '24,000 / 36,000'], ['Yakuman (13+ or a yakuman hand)', '32,000 / 48,000']].map(([a, b]) => `<tr><td>${a}</td><td class="n">${b}</td></tr>`).join('')}</table><p class="subtle">Non-dealer / dealer. Fu: 20 base, +10 closed ron, +2 tsumo, pungs 2-32, value pair +2, single-sided wait +2, rounded up to 10.</p>
+        <h3 style="margin-top:10px">Strategy</h3><ul><li>Cut isolated honors and terminals first, keep connected middle tiles (3-7).</li><li>Prefer two-sided waits; riichi early with a good wait.</li><li>Call only with a yaku in hand: a yakuhai pung, all simples, or a flush.</li><li>Against riichi: genbutsu, then suji, then honors already visible. Fold when 2+ away.</li></ul></div></div>`,
+    am: () => `<div class="refgrid">
+      <div class="panel"><h3>How a hand works</h3><ul>
+        <li>152 tiles: three suits (Craks, Bams, Dots), winds, dragons, 8 flowers and 8 jokers. White dragon (Soap) doubles as zero.</li>
+        <li>Every win must match one line on the card exactly, using 14 tiles. Colors on the card mean different suits; one color = one suit.</li>
+        <li>The Charleston: pass 3 tiles right, across, left; then a second round left, across, right unless someone stops it.</li>
+        <li>No chows. Call a discard only for a pung, kong or quint you expose, or for Mahjong. C hands must stay concealed.</li>
+        <li>Jokers fill any group of 3 or more, never a single or pair. On your turn you can swap a matching tile for a joker in any exposure.</li>
+        <li>Payment: discarder pays twice the hand value, the others pay the value; self-draw, all pay double. No jokers (where jokers could be used) doubles the value.</li></ul>
+        <p class="subtle">This is the Casino World house card, an original card in the familiar style; it is not the official league card.</p></div>
+      <div class="panel cardsec"><h3>House card</h3>${MJ.CARD.map((sec) => `<h4>${esc(sec.cat)}</h4>${sec.lines.map(([text, v, xc, note]) => { const ln = MJ.LINES.find((l) => l.text === text); const inst = MJ.INST.find((i) => i.line === ln); return `<div class="cardrow"><span>${inst ? cardHTML(inst) : esc(text)}<small>${esc(note)}</small></span><span class="xc">${xc}</span><span class="v">${v}</span></div>`; }).join('')}`).join('')}
+        <p class="subtle" style="margin-top:8px">X = may be exposed, C = concealed. Letters x, y, z on runs and like numbers are shown at their lowest value; any matching numbers work.</p></div>
+      <div class="panel"><h3>Strategy</h3><ul><li>After the deal, find two or three lines your tiles already lean toward (count pairs, flowers, jokers).</li><li>Charleston: pass what fits none of them; keep flowers on a flower-heavy hand.</li><li>Pick one hand by the second Charleston, but keep a backup that shares tiles.</li><li>Expose only when it locks in a hand you can finish; exposures tell the table what you need.</li><li>Late in the wall, don't feed a player with 2-3 exposures their missing tile.</li><li>Never discard a joker unless it wins the game for no one.</li></ul></div></div>`
+  };
+  const TILES = () => `<div class="panel"><h3>The tiles</h3><div class="tiles">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map((t) => tileH(t)).join('')}</div><p class="subtle">Characters / Craks</p><div class="tiles">${[9, 10, 11, 12, 13, 14, 15, 16, 17].map((t) => tileH(t)).join('')}</div><p class="subtle">Dots (circles)</p><div class="tiles">${[18, 19, 20, 21, 22, 23, 24, 25, 26].map((t) => tileH(t)).join('')}</div><p class="subtle">Bamboo / Bams</p><div class="tiles">${[27, 28, 29, 30, 31, 32, 33].map((t) => tileH(t)).join('')}${R.rules !== 'riichi' ? [34, 35, 36, 37, 38, 39, 40, 41].map((t) => tileH(t)).join('') : ''}${R.rules === 'am' ? tileH(MJ.JOKER) : ''}</div><p class="subtle">Winds East, South, West, North; dragons White, Green, Red${R.rules !== 'riichi' ? '; flowers and seasons' : ''}${R.rules === 'am' ? '; joker' : ''}.</p></div>`;
+  let refTab = 'rules';
+  function renderRef() {
+    const tabs = [['rules', MJ.RULESETS[R.rules].name + ' rules & strategy'], ['tiles', 'Tile guide']];
+    $('#refTabs').innerHTML = tabs.map(([id, n]) => `<button type="button" role="tab" data-t="${id}" aria-selected="${refTab === id}">${n}</button>`).join('');
+    $('#refBody').innerHTML = refTab === 'rules' ? REF[R.rules]() : TILES();
+  }
+  $('#refTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return; refTab = b.dataset.t; renderRef(); });
+
+  // ---------- settings ----------
+  const bind = (id, key, restart) => { const el = $(id); el.value = R[key]; el.addEventListener('change', () => { R[key] = el.value; save('settings', R); if (key === 'index') { T.setIndex(R.index === 'on'); renderRef(); } if (restart) start(); }); };
+  bind('#optCoach', 'coach'); bind('#optSpeed', 'speed'); bind('#optTap', 'tap', true); bind('#optIndex', 'index');
+  bind('#optFaan', 'faan', true); bind('#optRed', 'red', true); bind('#optDef', 'def', true);
+  $('#setBtn').addEventListener('click', () => { const s = $('#settings'); s.hidden = !s.hidden; $('#setBtn').setAttribute('aria-expanded', String(!s.hidden)); });
+  $('#resetStats').addEventListener('click', () => { STATS[R.rules] = blankStats(); save('stats', STATS); renderStats(); });
+  $('#ruleSeg').addEventListener('click', (e) => { const b = e.target.closest('[data-r]'); if (!b || b.dataset.r === R.rules) return; R.rules = b.dataset.r; save('settings', R); start(); });
+  start();
+})();
+</script>
+<a id="pwa-lobby" href="../" aria-label="Back to all games">&#8592; Games</a>
+<style>
+#pwa-lobby{display:none;position:fixed;z-index:9999;left:max(10px,env(safe-area-inset-left,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:6px 12px;border-radius:999px;background:rgba(10,6,12,.82);color:#f4ead6;border:1px solid rgba(244,234,214,.25);font:600 13px/1.2 'Instrument Sans',system-ui,sans-serif;text-decoration:none;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+@media (display-mode: standalone){#pwa-lobby{display:block}}
+</style>
+<script>
+if (navigator.standalone) document.getElementById('pwa-lobby').style.display='block';
+if ('serviceWorker' in navigator) addEventListener('load', function(){ navigator.serviceWorker.register('../sw.js', {scope:'../'}).catch(function(){}); });
+</script>
+</body>
+</html>
