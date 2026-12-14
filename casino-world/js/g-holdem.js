@@ -16,15 +16,18 @@
   function evalInts(cs, n) {
     cnt.fill(0); sm.fill(0); sc.fill(0); let rm = 0;
     for (let i = 0; i < n; i++) { const c = cs[i], r = (c >> 2) + 2, s = c & 3; cnt[r]++; sm[s] |= 1 << r; sc[s]++; rm |= 1 << r; }
+    let flushV = 0, sfH = 0; // with 8+ cards (Red River) a full house or quads can coexist with a flush
     for (let s = 0; s < 4; s++) if (sc[s] >= 5) {
-      const m = sm[s]; const st = stHigh(m); if (st) return 8 * P15[5] + st * P15[4];
+      const m = sm[s]; sfH = Math.max(sfH, stHigh(m));
       let v = 5 * P15[5], k = 4; for (let r = 14; r >= 2 && k >= 0; r--) if ((m >> r) & 1) { v += r * P15[k]; k--; }
-      return v;
+      flushV = Math.max(flushV, v);
     }
+    if (sfH) return 8 * P15[5] + sfH * P15[4];
     let q = 0, t1 = 0, t2 = 0, p1 = 0, p2 = 0;
-    for (let r = 14; r >= 2; r--) { const c = cnt[r]; if (c === 4) q = r; else if (c === 3) { if (!t1) t1 = r; else if (!t2) t2 = r; } else if (c === 2) { if (!p1) p1 = r; else if (!p2) p2 = r; } }
+    for (let r = 14; r >= 2; r--) { const c = cnt[r]; if (c === 4) { if (!q) q = r; else if (!t1) t1 = r; } else if (c === 3) { if (!t1) t1 = r; else if (!t2) t2 = r; } else if (c === 2) { if (!p1) p1 = r; else if (!p2) p2 = r; } }
     if (q) { let k = 0; for (let r = 14; r >= 2; r--) if (r !== q && cnt[r]) { k = r; break; } return 7 * P15[5] + q * P15[4] + k * P15[3]; }
     if (t1 && (t2 || p1)) return 6 * P15[5] + t1 * P15[4] + Math.max(t2, p1) * P15[3];
+    if (flushV) return flushV;
     const st = stHigh(rm); if (st) return 4 * P15[5] + st * P15[4];
     if (t1) { let v = 3 * P15[5] + t1 * P15[4], k = 3; for (let r = 14; r >= 2 && k >= 2; r--) if (cnt[r] === 1) { v += r * P15[k]; k--; } return v; }
     if (p2) { let k = 0; for (let r = 14; r >= 2; r--) if (cnt[r] && r !== p1 && r !== p2) { k = r; break; } return 2 * P15[5] + p1 * P15[4] + p2 * P15[3] + k * P15[2]; }
@@ -55,6 +58,51 @@
     for (let a = 0; a < 52; a++) for (let b = 0; b < 52; b++) if (a !== b) PCT[a * 52 + b] = cum[classKey(a, b)];
   })();
   const pctOf = (a, b) => PCT[a * 52 + b];
+
+  // ================= variants =================
+  // holdem; omaha (4 cards, play exactly 2 + 3 board, pot-limit); double (Double Flop Hold'em: two boards,
+  // each wins half the pot); redriver (Red River Hold'em: a red river adds another card and betting round,
+  // repeating until a black card lands).
+  const VARIANTS = {
+    holdem: { name: "Texas Hold'em", hole: 2 },
+    omaha: { name: 'Omaha', hole: 4 },
+    double: { name: "Double Flop Hold'em", hole: 2, two: true },
+    redriver: { name: "Red River Hold'em", hole: 2, red: true }
+  };
+  const O5 = new Array(5);
+  function evalOmahaInts(h, b) {
+    if (b.length < 3) return evalInts(h.concat(b), h.length + b.length);
+    let best = -1;
+    for (let a = 0; a < h.length; a++) for (let c = a + 1; c < h.length; c++) {
+      O5[0] = h[a]; O5[1] = h[c];
+      for (let x = 0; x < b.length; x++) for (let y = x + 1; y < b.length; y++) for (let z = y + 1; z < b.length; z++) {
+        O5[2] = b[x]; O5[3] = b[y]; O5[4] = b[z]; const s = evalInts(O5, 5); if (s > best) best = s;
+      }
+    }
+    return best;
+  }
+  const scoreInts = (h, b) => (h.length === 4 ? evalOmahaInts(h, b) : evalInts(h.concat(b), h.length + b.length));
+  // Omaha starting-hand points: pairs, suits (double-suited best), connectedness, high cards
+  function omahaPoints(h) {
+    const r = h.map((c) => c >> 2).sort((a, b) => b - a); const rv = (x) => x + 2; let pts = 0;
+    const cnt = {}; for (const x of r) cnt[x] = (cnt[x] || 0) + 1;
+    for (const k in cnt) { const v = rv(+k), n = cnt[k]; if (n === 2) pts += v >= 10 ? v * 1.4 : v * 0.8; else if (n === 3) pts += v * 0.3 - 4; else if (n === 4) pts -= 10; }
+    const bySuit = [[], [], [], []]; for (const c of h) bySuit[c & 3].push(c >> 2);
+    for (const s of bySuit) { if (s.length === 2) pts += 3 + rv(Math.max(...s)) * 0.45; else if (s.length === 3) pts += 1 + rv(Math.max(...s)) * 0.2; }
+    const u = [...new Set(r)]; const uu = u.indexOf(12) >= 0 ? u.concat([-1]) : u;
+    for (let i = 0; i < uu.length; i++) for (let j = i + 1; j < uu.length; j++) { const g = Math.abs(uu[i] - uu[j]); if (g === 1) pts += 3.5; else if (g === 2) pts += 2.4; else if (g === 3) pts += 1.2; }
+    if (u.length === 4 && u[0] - u[3] <= 4) pts += 4;
+    for (const x of r) if (rv(x) >= 10) pts += (rv(x) - 8) * 0.55;
+    return pts;
+  }
+  let OQ = null;
+  function omahaPct(h) {
+    if (!OQ) { OQ = []; let s = 0x1234567; const r = () => { s = (s * 1103515245 + 12345) >>> 0; return s / 4294967296; }; for (let k = 0; k < 12000; k++) { const x = []; while (x.length < 4) { const c = Math.floor(r() * 52); if (x.indexOf(c) < 0) x.push(c); } OQ.push(omahaPoints(x)); } OQ.sort((a, b) => b - a); }
+    const v = omahaPoints(h); let lo = 0, hi = OQ.length; while (lo < hi) { const m = (lo + hi) >> 1; if (OQ[m] >= v) lo = m + 1; else hi = m; }
+    return Math.max(1, lo) / OQ.length;
+  }
+  const holePct = (hole) => (hole.length === 4 ? omahaPct(hole) : pctOf(hole[0], hole[1]));
+  const isRedInt = (c) => (c & 3) === 1 || (c & 3) === 2;
 
   // ================= Monte Carlo equity vs estimated ranges =================
   // opps: [{ pct (0..1 top-x range), agg (postflop bets/raises this hand), bluffy (0..1.5) }]
@@ -115,12 +163,53 @@
     }
     return won / iters;
   }
+  // Omaha / Double Flop / Red River: expected pot share by simulation.
+  function equityVar(hole, board, opps, iters, R, V) {
+    R = R || Math.random;
+    const b2 = V.board2 || null, om = hole.length === 4;
+    const dead = hole.concat(board, b2 || []); const deck = [];
+    for (let c = 0; c < 52; c++) if (dead.indexOf(c) < 0) deck.push(c);
+    const D = deck.length; let boardCat = 0; if (!om && board.length >= 3) boardCat = catOf(evalInts(board, board.length));
+    let won = 0;
+    for (let it = 0; it < iters; it++) {
+      const id = ++stampId; const draw = () => { let c; do c = deck[(R() * D) | 0]; while (stamp[c] === id); stamp[c] = id; return c; };
+      const oh = [];
+      for (const o of opps) {
+        let h = null;
+        for (let tries = 0; tries < 40 && !h; tries++) {
+          const t = []; for (let k = 0; k < (om ? 4 : 2); k++) { let c; do c = deck[(R() * D) | 0]; while (stamp[c] === id || t.indexOf(c) >= 0); t.push(c); }
+          let ok = tries >= 39 || holePct(t) <= o.pct + (om ? 0.02 : 0);
+          if (ok && !om && o.agg > 0 && board.length >= 3 && tries < 39) {
+            const cl = drawClass(t[0], t[1], board, boardCat);
+            const acc = cl === 3 ? 1 : cl === 2 ? (o.agg === 1 ? 0.75 : 0.4) : cl === 1 ? (o.agg === 1 ? 0.65 : 0.35) : (o.agg === 1 ? 0.3 : 0.12) * (o.bluffy || 1);
+            if (R() > acc) ok = false;
+          }
+          if (ok) h = t;
+        }
+        for (const c of h) stamp[c] = id; oh.push(h);
+      }
+      const run = board.slice(); while (run.length < 5) run.push(draw());
+      if (V.red) { let g = 0; while (isRedInt(run[run.length - 1]) && g++ < 12) run.push(draw()); }
+      const share = (b) => { const ms = scoreInts(hole, b); let ties = 0; for (const h of oh) { const s = scoreInts(h, b); if (s > ms) return 0; if (s === ms) ties++; } return 1 / (ties + 1); };
+      if (b2) { const r2 = b2.slice(); while (r2.length < 5) r2.push(draw()); won += 0.5 * share(run) + 0.5 * share(r2); }
+      else won += share(run);
+    }
+    return won / iters;
+  }
   // Runs in small batches and yields between them so the page never freezes.
-  async function equity(hole, board, opps, iters, yieldFn, R) {
-    if (!yieldFn) return equitySync(hole, board, opps, iters, R);
-    let tot = 0, done = 0;
-    while (done < iters) { const n = Math.min(80, iters - done); tot += equitySync(hole, board, opps, n, R) * n; done += n; await yieldFn(); }
+  async function equity(hole, board, opps, iters, yieldFn, R, V) {
+    const one = (n) => (V && (V.board2 || V.red || hole.length === 4) ? equityVar(hole, board, opps, n, R, V) : equitySync(hole, board, opps, n, R));
+    if (!yieldFn) return one(iters);
+    let tot = 0, done = 0; const step = hole.length === 4 ? 30 : 80;
+    while (done < iters) { const n = Math.min(step, iters - done); tot += one(n) * n; done += n; await yieldFn(); }
     return tot / iters;
+  }
+  function myDrawsAny(hole, board, board2) {
+    const res = { flush: false, oesd: false, any: false };
+    for (const b of board2 ? [board, board2] : [board]) for (let a = 0; a < hole.length; a++) for (let c = a + 1; c < hole.length; c++) {
+      const d = myDraws([hole[a], hole[c]], b); if (d.flush) res.flush = true; if (d.oesd) res.oesd = true;
+    }
+    res.any = res.flush || res.oesd; return res;
   }
   function myDraws(hole, board) {
     if (board.length < 3 || board.length >= 5) return { flush: false, oesd: false, any: false };
@@ -135,11 +224,13 @@
   // ================= table engine (integer cents) =================
   const fmt = (c) => { const d = c / 100; return '$' + (c % 100 ? d.toFixed(2) : d.toLocaleString('en-US')); };
   const STREETS = ['Preflop', 'Flop', 'Turn', 'River', 'Showdown'];
+  const streetName = (s) => (s >= 90 ? 'Showdown' : STREETS[s] || 'Red river card ' + (s - 3));
+  const isRedC = (c) => c.s === 'h' || c.s === 'd';
 
   class Table {
-    // cfg: { game:'nl'|'fl', sb, bb (cents), rake (bool), rng(), best(cards7)->{score,name,cards} }
+    // cfg: { game:'nl'|'pl'|'fl', variant:'holdem'|'omaha'|'double'|'redriver', sb, bb (cents), rake (bool), rng(), best(cards7)->{score,name,cards} }
     constructor(cfg) {
-      this.cfg = cfg; this.seats = [null, null, null, null, null, null];
+      this.cfg = cfg; this.variant = VARIANTS[cfg.variant] ? cfg.variant : 'holdem'; this.V = VARIANTS[this.variant]; this.seats = [null, null, null, null, null, null];
       this.button = -1; this.hand = null; this.handNo = 0; this.stats = {}; this.rakeTotal = 0; this.ev = [];
       this.rng = cfg.rng || Math.random; this.best = cfg.best || bestOf;
     }
@@ -158,20 +249,20 @@
       const hu = live.length === 2;
       const sbI = hu ? this.button : this.nextIn(live, this.button);
       const bbI = this.nextIn(live, sbI);
-      const h = this.hand = { no: ++this.handNo, deck: this.shuffled(), board: [], street: 0, ps: [], live, sbI, bbI, button: this.button,
+      const h = this.hand = { no: ++this.handNo, deck: this.shuffled(), board: [], board2: this.V.two ? [] : null, street: 0, ps: [], live, sbI, bbI, button: this.button,
         currentBet: 0, lastRaise: this.cfg.bb, raises: 0, toAct: -1, over: false, log: [], lastAggr: -1, pfAggr: -1, pfRaisers: 0, sawFlop: false, runout: false, result: null, start: {} };
       for (const i of live) {
         const p = this.seats[i];
         h.ps[i] = { cards: [], bet: 0, contrib: 0, folded: false, allIn: false, acted: false, mayRaise: true, vp: false, pr: false, agg: 0, shown: false, threeBet: false };
         h.start[i] = p.stack; this.stat(p.id).hands++;
       }
-      this.log(`Hand #${h.no} · ${this.cfg.game === 'nl' ? 'No-Limit' : 'Limit'} ${fmt(this.cfg.sb)}/${fmt(this.cfg.bb)} · Button: ${this.seats[this.button].name}`);
+      this.log(`Hand #${h.no} · ${{ nl: 'No-Limit', pl: 'Pot-Limit', fl: 'Limit' }[this.cfg.game]} ${this.V.name} ${fmt(this.cfg.sb)}/${fmt(this.cfg.bb)} · Button: ${this.seats[this.button].name}`);
       const posts = [this.post(sbI, this.cfg.sb, 'SB'), this.post(bbI, this.cfg.bb, 'BB')];
       h.currentBet = this.cfg.bb; h.lastRaise = this.cfg.bb; h.raises = 1;
       this.emit({ t: 'blinds', posts, button: this.button });
       const order = []; let j = this.button;
       for (let k = 0; k < live.length; k++) { j = this.nextIn(live, j); order.push(j); }
-      for (let r = 0; r < 2; r++) for (const i of order) h.ps[i].cards.push(h.deck.pop());
+      for (let r = 0; r < this.V.hole; r++) for (const i of order) h.ps[i].cards.push(h.deck.pop());
       this.emit({ t: 'deal', order });
       h.toAct = this.nextActor(bbI);
       if (h.toAct < 0) this.roundDone();
@@ -198,7 +289,11 @@
       const others = h.live.filter((j) => j !== i && !h.ps[j].folded && !h.ps[j].allIn).length;
       let minTo, maxTo;
       if (fl) { minTo = maxTo = Math.min(h.currentBet + this.betUnit, maxAll); }
-      else { minTo = Math.min(h.currentBet === 0 ? this.cfg.bb : h.currentBet + h.lastRaise, maxAll); maxTo = maxAll; }
+      else {
+        maxTo = maxAll;
+        if (this.cfg.game === 'pl') maxTo = Math.min(maxAll, Math.max(h.currentBet + this.potTotal() + toCall, this.cfg.bb)); // pot-size raise
+        minTo = Math.min(h.currentBet === 0 ? this.cfg.bb : h.currentBet + h.lastRaise, maxTo);
+      }
       const canRaise = ps.mayRaise && p.stack > toCall && others > 0 && (!fl || h.raises < 4);
       return { toCall, canCheck: toCall === 0, canRaise, minTo, maxTo, isBet: h.currentBet === 0, stack: p.stack, bet: ps.bet, currentBet: h.currentBet, pot: this.potTotal(), fl };
     }
@@ -261,21 +356,36 @@
       const h = this.hand;
       this.returnUncalled(); this.collect();
       const ih = this.inHand(); const canAct = ih.filter((i) => !h.ps[i].allIn).length;
-      if (h.street >= 3) return this.showdown();
-      if (canAct <= 1) { h.runout = true; while (h.street < 3) this.dealStreet(); return this.showdown(); }
+      if (h.street >= 3 && !this.moreRiver()) return this.showdown();
+      if (canAct <= 1) { h.runout = true; while (h.street < 3 || this.moreRiver()) this.dealStreet(); return this.showdown(); }
       this.dealStreet();
       h.currentBet = 0; h.lastRaise = this.cfg.bb; h.raises = 0; h.lastAggr = -1;
       for (const i of h.live) { h.ps[i].acted = false; h.ps[i].mayRaise = true; }
       h.toAct = this.nextActor(h.button);
       if (h.toAct < 0) this.roundDone();
     }
+    // Red River: a red last card (after the river) brings one more card and betting round
+    moreRiver() { const h = this.hand; return this.V.red && h.board.length >= 5 && isRedC(h.board[h.board.length - 1]) && h.deck.length >= 2; }
     dealStreet() {
       const h = this.hand; h.street++; h.deck.pop(); // burn
-      const n = h.street === 1 ? 3 : 1; const cards = [];
+      const n = h.street === 1 ? 3 : 1; const cards = [], cards2 = [];
       for (let k = 0; k < n; k++) { const c = h.deck.pop(); h.board.push(c); cards.push(c); }
+      if (h.board2) { h.deck.pop(); for (let k = 0; k < n; k++) { const c = h.deck.pop(); h.board2.push(c); cards2.push(c); } }
       h.sawFlop = true;
-      this.log(`${STREETS[h.street]}: ${h.board.map(lbl).join(' ')}  (pot ${fmt(this.potTotal())})`);
-      this.emit({ t: 'board', street: h.street, cards });
+      const red = this.V.red && h.street >= 3 && isRedC(cards[0]);
+      this.log(`${streetName(h.street)}: ${h.board.map(lbl).join(' ')}${h.board2 ? '  |  ' + h.board2.map(lbl).join(' ') : ''}${red ? ' (red: one more card)' : ''}  (pot ${fmt(this.potTotal())})`);
+      this.emit({ t: 'board', street: h.street, cards, cards2, red });
+    }
+    // best hand of a player on a board, as {score, name, cards}
+    bestOn(hole, board) {
+      if (hole.length === 4) {
+        let best = null;
+        for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) for (let x = 0; x < board.length; x++) for (let y = x + 1; y < board.length; y++) for (let z = y + 1; z < board.length; z++) {
+          const e = this.best([hole[a], hole[b], board[x], board[y], board[z]]); if (!best || e.score > best.score) best = e;
+        }
+        return best;
+      }
+      return this.best(hole.concat(board));
     }
     pots() {
       const h = this.hand; const ih = this.inHand();
@@ -305,31 +415,40 @@
       this.finish({ pots: [{ amount: amt, winners: [{ i: w, amt }], name: '', side: false }], rake, showdown: false, reveals: [] });
     }
     showdown() {
-      const h = this.hand; h.street = 4; const ih = this.inHand();
+      const h = this.hand; h.street = 99; const ih = this.inHand();
       const pots = this.pots(); const rake = this.takeRake(pots);
-      const ev = {}; for (const i of ih) ev[i] = this.best(h.ps[i].cards.concat(h.board));
+      const two = !!h.board2;
+      const ev = {}, ev2 = {}; for (const i of ih) { ev[i] = this.bestOn(h.ps[i].cards, h.board); if (two) ev2[i] = this.bestOn(h.ps[i].cards, h.board2); }
       // show order: last aggressor on the river, else first left of the button
       let first = h.lastAggr >= 0 && ih.indexOf(h.lastAggr) >= 0 ? h.lastAggr : this.nextIn(ih, h.button);
       const order = [first]; let j = first; for (let k = 1; k < ih.length; k++) { j = this.nextIn(ih, j); order.push(j); }
-      const bestShown = pots.map(() => -1); const reveals = [];
+      const bestShown = pots.map(() => -1), bestShown2 = pots.map(() => -1); const reveals = [];
       for (const i of order) {
         let show = h.runout;
-        pots.forEach((p, k) => { if (p.elig.indexOf(i) >= 0 && ev[i].score >= bestShown[k]) show = true; });
-        if (show) pots.forEach((p, k) => { if (p.elig.indexOf(i) >= 0) bestShown[k] = Math.max(bestShown[k], ev[i].score); });
+        pots.forEach((p, k) => { if (p.elig.indexOf(i) >= 0 && (ev[i].score >= bestShown[k] || (two && ev2[i].score >= bestShown2[k]))) show = true; });
+        if (show) pots.forEach((p, k) => { if (p.elig.indexOf(i) >= 0) { bestShown[k] = Math.max(bestShown[k], ev[i].score); if (two) bestShown2[k] = Math.max(bestShown2[k], ev2[i].score); } });
         h.ps[i].shown = show;
-        reveals.push({ i, show, cards: h.ps[i].cards, name: ev[i].name, best: ev[i].cards });
-        this.log(show ? `${this.seats[i].name} shows ${h.ps[i].cards.map(lbl).join(' ')} (${ev[i].name})` : `${this.seats[i].name} mucks`);
+        const name = two ? `${ev[i].name} / ${ev2[i].name}` : ev[i].name;
+        reveals.push({ i, show, cards: h.ps[i].cards, name, best: ev[i].cards });
+        this.log(show ? `${this.seats[i].name} shows ${h.ps[i].cards.map(lbl).join(' ')} (${name})` : `${this.seats[i].name} mucks`);
       }
       const out = [];
-      pots.forEach((p, k) => {
-        if (!p.amount) return;
-        let top = -1; for (const i of p.elig) top = Math.max(top, ev[i].score);
-        const ws = []; let jj = h.button; for (let n = 0; n < 6; n++) { jj = (jj + 1) % 6; if (p.elig.indexOf(jj) >= 0 && ev[jj].score === top) ws.push(jj); }
-        const share = Math.floor(p.amount / ws.length); let rem = p.amount - share * ws.length;
+      const award = (amount, elig, E, label, side) => {
+        if (!amount) return;
+        let top = -1; for (const i of elig) top = Math.max(top, E[i].score);
+        const ws = []; let jj = h.button; for (let n = 0; n < 6; n++) { jj = (jj + 1) % 6; if (elig.indexOf(jj) >= 0 && E[jj].score === top) ws.push(jj); }
+        const share = Math.floor(amount / ws.length); let rem = amount - share * ws.length;
         const winners = ws.map((i) => { const a = share + (rem > 0 ? 1 : 0); if (rem > 0) rem--; this.seats[i].stack += a; return { i, amt: a }; });
+        winners.forEach((w) => this.log(`${this.seats[w.i].name} ${ws.length > 1 ? 'splits' : 'wins'} ${label} ${fmt(w.amt)} with ${E[w.i].name}`));
+        out.push({ amount, winners, name: E[ws[0]].name, best: E[ws[0]].cards, side, label });
+      };
+      pots.forEach((p, k) => {
         const label = pots.length > 1 ? (k === 0 ? 'main pot' : `side pot ${k}`) : 'the pot';
-        winners.forEach((w) => this.log(`${this.seats[w.i].name} ${ws.length > 1 ? 'splits' : 'wins'} ${label} ${fmt(w.amt)} with ${ev[w.i].name}`));
-        out.push({ amount: p.amount, winners, name: ev[ws[0]].name, best: ev[ws[0]].cards, side: k > 0, label });
+        if (two) {
+          const a1 = Math.ceil(p.amount / 2 / 1) , a2 = p.amount - a1;
+          award(a1, p.elig, ev, (pots.length > 1 ? label + ', ' : '') + 'board 1', k > 0);
+          award(a2, p.elig, ev2, (pots.length > 1 ? label + ', ' : '') + 'board 2', k > 0);
+        } else award(p.amount, p.elig, ev, label, k > 0);
       });
       this.finish({ pots: out, rake, showdown: true, reveals });
     }
@@ -379,7 +498,8 @@
   async function decide(T, i, env = {}) {
     const R = env.R || Math.random; const h = T.hand; const p = T.seats[i], ps = h.ps[i], L = T.legal(i);
     const { level, loose, aggr } = p.prof; const bb = T.cfg.bb; const fl = L.fl;
-    const hole = ps.cards.map(toInt); const board = h.board.map(toInt);
+    const hole = ps.cards.map(toInt); const board = h.board.map(toInt); const board2 = h.board2 ? h.board2.map(toInt) : null;
+    const VV = { board2, red: !!T.V.red }; const om = hole.length === 4;
     const pot = L.pot; const toCall = L.toCall;
     const allIn = { type: 'raise', to: L.maxTo };
     const raiseTo = (to) => {
@@ -395,11 +515,11 @@
     const noise = (R() - 0.5) * 0.06 * (4 - level);
 
     if (h.street === 0) {
-      let q = pctOf(hole[0], hole[1]);
+      let q = om ? omahaPct(hole) * 0.8 : pctOf(hole[0], hole[1]);
       const pos = posOf(T, i);
-      const hasAce = (hole[0] >> 2) === 12 || (hole[1] >> 2) === 12;
+      const hasAce = !om && ((hole[0] >> 2) === 12 || (hole[1] >> 2) === 12);
       if (level === 0 && hasAce) q = Math.min(q, 0.1 + R() * 0.08); // any ace looks gorgeous
-      if (level === 0 && (hole[0] & 3) === (hole[1] & 3)) q *= 0.75;
+      if (level === 0 && !om && (hole[0] & 3) === (hole[1] & 3)) q *= 0.75;
       q = Math.max(0, q + noise * 0.5);
       const lm = 0.65 + loose * 0.8, am = 0.55 + aggr;
       const sBB = effStack / bb;
@@ -436,7 +556,7 @@
         if (level >= 1 && sizeBB > 4.5) callP *= 0.7; if (level >= 1 && sizeBB > 8) { callP *= 0.6; threeP *= 0.7; }
         if (level === 0 && sizeBB > 10) callP *= 0.6;
         if (q <= threeP) return raiseTo(h.currentBet * (pos === 'SB' || pos === 'BB' ? 4 : 3) + callers * h.currentBet);
-        if (level >= 2 && q > 0.12 && q < 0.32 && R() < 0.22 * aggr && (hole[0] & 3) === (hole[1] & 3)) return raiseTo(h.currentBet * 3.2); // light 3-bet
+        if (level >= 2 && !om && q > 0.12 && q < 0.32 && R() < 0.22 * aggr && (hole[0] & 3) === (hole[1] & 3)) return raiseTo(h.currentBet * 3.2); // light 3-bet
         if (q <= callP || (cheap && q <= callP * 1.6 && odds < 0.25)) return call();
         return pass();
       }
@@ -453,7 +573,7 @@
     }
 
     // ----- postflop -----
-    const iters = Math.round([90, 150, 250, 360][level] * (env.itersScale || 1));
+    const iters = Math.round([90, 150, 250, 360][level] * (env.itersScale || 1) * (om ? 0.5 : T.V.two || T.V.red ? 0.8 : 1));
     const ranges = opps.map((j) => {
       const o = h.ps[j];
       if (level === 0) return { pct: 1, agg: 0 };
@@ -462,10 +582,10 @@
       if (!o.vp) pct = 1; // big blind checked in
       return { pct, agg: Math.min(2, o.agg), bluffy: bluffiness(T, j) };
     });
-    let eq = await equity(hole, board, ranges, Math.max(30, iters), env.yieldFn, R);
+    let eq = await equity(hole, board, ranges, Math.max(30, iters), env.yieldFn, R, VV);
     eq = Math.max(0, Math.min(1, eq + noise * 0.5));
-    const dr = myDraws(hole, board);
-    const n = opps.length; const river = h.street === 3;
+    const dr = om || board2 ? myDrawsAny(hole, board, board2) : myDraws(hole, board);
+    const n = opps.length; const river = h.street >= 3 && !(T.V.red && isRedC(h.board[h.board.length - 1]));
     const potNow = pot; // includes bets on table
     const sizeFrac = (f) => (L.isBet ? f * potNow : L.currentBet + f * (potNow + toCall));
     const ord = []; { const ih = T.inHand(); let j = h.button; for (let k = 0; k < ih.length; k++) { j = T.nextIn(ih, j); ord.push(j); } }
@@ -487,7 +607,7 @@
       if (eq > 0.82 && R() < 0.45 * (0.5 + aggr)) return raiseTo(L.currentBet * 2.2);
       const big = toCall > 0.6 * p.stack;
       if (big && eq < 0.45 && !dr.any) return R() < 0.25 ? call() : pass();
-      if (eq > 0.22 || dr.any || catOf(evalInts(hole.concat(board), hole.length + board.length)) >= 1) return call();
+      if (eq > 0.22 || dr.any || catOf(scoreInts(hole, board)) >= 1) return call();
       return R() < 0.3 ? call() : pass();
     }
 
@@ -550,7 +670,7 @@
     return { notes, bought };
   }
 
-  const ENGINE = { Table, decide, churn, makeAI, aiBuyIn, pickLevel, evalInts, bestOf, equitySync, toInt, fromInt, nameOf, pctOf, LEVELS, fmt };
+  const ENGINE = { VARIANTS, evalOmahaInts, omahaPct, equityVar, Table, decide, churn, makeAI, aiBuyIn, pickLevel, evalInts, bestOf, equitySync, toInt, fromInt, nameOf, pctOf, LEVELS, fmt };
   if (typeof module === 'object' && module.exports) module.exports = ENGINE;
   if (typeof window === 'undefined' || !window.CW || typeof document === 'undefined') return;
 
@@ -566,6 +686,16 @@
     return Object.assign(s, { min, max, label: `${nl ? 'No-Limit' : 'Limit'} ${blinds} · buy-in $${min}–$${max.toLocaleString()}`, note: nl ? `Blinds $${s.sb}/$${s.bb}. Min-raise rules, side pots.` : `Blinds $${s.sb}/$${s.bb}. Fixed bets, 4-bet cap per street.` });
   });
 
+  const mkStake = (s) => {
+    const fl = s.game === 'fl';
+    const min = fl ? s.bb * 2 * 10 : s.bb * 20, max = fl ? s.bb * 2 * 50 : s.bb * 100;
+    const blinds = fl ? `$${s.bb}/$${s.bb * 2}` : `$${s.sb}/$${s.bb}`;
+    const gname = { nl: 'No-Limit', pl: 'Pot-Limit', fl: 'Limit' }[s.game];
+    return Object.assign(s, { min, max, label: `${gname} ${blinds} · buy-in $${min}–$${max.toLocaleString()}`, note: fl ? `Blinds $${s.sb}/$${s.bb}. Fixed bets, 4-bet cap per street.` : s.game === 'pl' ? `Blinds $${s.sb}/$${s.bb}. Bets and raises up to the size of the pot.` : `Blinds $${s.sb}/$${s.bb}. Min-raise rules, side pots.` });
+  };
+  const STAKES_PLO = [{ id: 'pl1', game: 'pl', sb: 1, bb: 2, tier: 0 }, { id: 'pl2', game: 'pl', sb: 2, bb: 5, tier: 1 }, { id: 'pl5', game: 'pl', sb: 5, bb: 10, tier: 2 }].map(mkStake);
+  const STAKES_HE2 = () => [{ id: 'nl1', game: 'nl', sb: 1, bb: 2, tier: 0 }, { id: 'nl2', game: 'nl', sb: 2, bb: 5, tier: 1 }, { id: 'nl5', game: 'nl', sb: 5, bb: 10, tier: 2 }, { id: 'fl2', game: 'fl', sb: 1, bb: 2, tier: 0 }].map(mkStake);
+
   const CSS = `
 .g-holdem { display: grid; gap: 12px; }
 .g-holdem .hx-wrap { position: relative; }
@@ -579,6 +709,15 @@
 .g-holdem .hx-board { display: flex; gap: 5px; --cw: clamp(36px, 6.4vw, 60px); min-height: calc(var(--cw) * 1.4); perspective: 800px; }
 .g-holdem .hx-slot { width: var(--cw); height: calc(var(--cw) * 1.4); border-radius: 7px; border: 1.5px dashed rgba(255,246,222,.16); flex: none; position: relative; }
 .g-holdem .hx-slot .card { position: absolute; inset: 0; }
+.g-holdem .hx-board.two { flex-direction: column; align-items: center; gap: 4px; --cw: clamp(30px, 5vw, 48px); min-height: 0; }
+.g-holdem .hx-board.many { --cw: clamp(28px, 4.4vw, 46px); flex-wrap: wrap; justify-content: center; max-width: min(92vw, 560px); }
+.g-holdem .hx-table.two .hx-banner { top: 79%; }
+.g-holdem .hx-brow { display: flex; gap: 5px; align-items: center; }
+.g-holdem .hx-brow > b { font-family: var(--f-mono); font-size: .62rem; color: rgba(255,246,222,.5); width: 1.2em; text-align: center; }
+.g-holdem .hx-slot .card.redriv { box-shadow: 0 0 0 2px #e0564a, 0 4px 10px rgba(0,0,0,.4); }
+.g-holdem .hx-cards.four .card + .card { margin-left: calc(var(--cw) * -.45); }
+.g-holdem .s0 .hx-cards.four .card + .card { margin-left: calc(var(--cw) * -.22); }
+.g-holdem .s0 .hx-cards.four { --cw: clamp(40px, 6.6vw, 56px); }
 .g-holdem .hx-potchips { height: 30px; display: grid; place-items: center; }
 .g-holdem .hx-seat { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%); width: clamp(84px, 15vw, 132px); display: grid; justify-items: center; gap: 2px; z-index: 3; transition: opacity .3s; }
 .g-holdem .hx-seat.s0 { --x: 50%; --y: 90%; width: clamp(120px, 26vw, 200px); }
@@ -640,6 +779,9 @@
   .g-holdem .hx-inscr { top: 32%; font-size: .55rem; }
   .g-holdem .hx-bet.b3 { --y: 23%; }
   .g-holdem .hx-board { --cw: clamp(32px, 9.4vw, 40px); gap: 3px; }
+  .g-holdem .hx-board.two { --cw: clamp(26px, 7.6vw, 34px); }
+  .g-holdem .hx-board.many { --cw: clamp(24px, 7vw, 32px); }
+  .g-holdem .s0 .hx-cards.four { --cw: 40px; }
   .g-holdem .hx-seat { width: 86px; }
   .g-holdem .hx-seat.s0 { --y: 89%; width: 150px; }
   .g-holdem .hx-seat.s1 { --x: 13%; --y: 69%; } .g-holdem .hx-seat.s2 { --x: 13%; --y: 27%; } .g-holdem .hx-seat.s3 { --x: 50%; --y: 8%; }
@@ -665,15 +807,29 @@
 <h4>All-ins and showdown</h4><ul><li>A player all-in can only win what they matched from each opponent; the rest forms side pots.</li><li>At showdown the last aggressor shows first; others show only if they can win, otherwise they muck. When players are all-in, every hand is tabled.</li><li>Rake (optional, on by default): 5% of each pot that sees a flop, capped at $5. No flop, no drop.</li></ul>
 <h4>The regulars</h4><p>Badges show skill: <b>B</b> beginner (calls too much, chases draws, loves any ace), <b>I</b> intermediate (sensible ranges, c-bets, folds to pressure), <b>A</b> advanced and <b>E</b> expert (position-aware ranges, pot odds and simulated equity against your likely range, balanced bluffs, and they watch how you play). Higher stakes draw tougher tables.</p>`;
 
-  CW.register({
-    id: 'holdem', name: "Texas Hold'em", section: 'poker', felt: '#1e4a3a', glyph: 'NL',
-    blurb: 'Six-max cash game against AI regulars, beginners to sharks. No-Limit and Limit.',
-    stakes: STAKES, rules,
+  const VRULES = {
+    omaha: `<p>Omaha cash game, six-handed, pot-limit. Same table, blinds and betting rounds as Hold'em, with these changes:</p><ul><li>Everyone gets <b>four</b> hole cards.</li><li>Your hand must use <b>exactly two</b> of your hole cards and <b>exactly three</b> board cards. Four hearts in your hand and one on board is not a flush; a board with four spades still needs two spades from you.</li><li>Pot-limit: the biggest bet is the pot; the biggest raise is to the size of the pot after your call. Presets: half pot, three-quarter pot, pot.</li><li>Good starts are pairs and connected cards that share suits, best double-suited, like A-A-K-Q or J-T-9-8.</li></ul>`,
+    double: `<p>Double Flop Hold'em: Hold'em with two boards. Six-handed cash game, No-Limit or Limit.</p><ul><li>Two cards each, as in Hold'em. The dealer deals two flops, two turns and two rivers, one set on each board, with the usual betting round after each street.</li><li>You make a separate best hand on each board from your two cards and that board only; cards are never mixed between boards.</li><li>Each board wins half of every pot (the odd cent goes to board 1). Win both and you scoop; win one and you chop.</li></ul>`,
+    redriver: `<p>Red River Hold'em, six-handed cash game, No-Limit or Limit. It plays exactly like Hold'em until the river.</p><ul><li>If the river is black (spade or club), it is the last card and you go to showdown after the betting.</li><li>If the river is red (heart or diamond), the dealer burns and deals one more board card after the river betting, followed by another betting round. This repeats until a black card lands.</li><li>Your best five comes from your two cards and any of the board cards. Draws get extra chances, so big pairs are worth a little less.</li><li>Limit: every card after the turn uses the big bet.</li></ul>`
+  };
+  const holdemRules = rules;
+  const GAMES = [
+    { id: 'holdem', variant: 'holdem', name: "Texas Hold'em", felt: '#1e4a3a', glyph: 'NL', blurb: 'Six-max cash game against AI regulars, beginners to sharks. No-Limit and Limit.', stakes: STAKES },
+    { id: 'omaha', variant: 'omaha', name: 'Omaha', felt: '#3a2a5a', glyph: 'PLO', blurb: 'Pot-limit Omaha, six-max: four hole cards, play exactly two.', stakes: STAKES_PLO },
+    { id: 'doubleflop', variant: 'double', name: "Double Flop Hold'em", felt: '#1d4660', glyph: 'DF', blurb: 'Two boards at once, each wins half the pot. No-Limit and Limit.', stakes: STAKES_HE2() },
+    { id: 'redriver', variant: 'redriver', name: "Red River Hold'em", felt: '#5a1e24', glyph: 'RR', blurb: 'A red river brings another card and another round of betting.', stakes: STAKES_HE2() }
+  ];
+  GAMES.forEach((G) => CW.register({
+    id: G.id, name: G.name, section: 'poker', felt: G.felt, glyph: G.glyph,
+    blurb: G.blurb,
+    stakes: G.stakes, rules: G.variant === 'holdem' ? holdemRules : VRULES[G.variant] + holdemRules.replace(/^<p>.*?<\/p>/, '').replace(/<h4>How a hand plays<\/h4><ul>.*?<\/ul>/, '').replace(G.variant === 'omaha' ? /<h4>(No-Limit|Limit)<\/h4><ul>.*?<\/ul>\n?/g : /^$/, ''),
     mount(root, ctx) {
+      const VAR = G.variant, VN = VARIANTS[VAR];
+      root.classList.add('g-holdem'); // shared table styles
       if (!document.getElementById('st-holdem')) { const st = document.createElement('style'); st.id = 'st-holdem'; st.textContent = CSS; document.head.appendChild(st); }
       const stake = ctx.stake; const C = (d) => Math.round(d * 100); const D = (c) => c / 100; const $m = (c) => ctx.money(D(c));
       const buy = { min: C(stake.min), max: C(stake.max) };
-      const T = new Table({ game: stake.game, sb: C(stake.sb), bb: C(stake.bb), rake: CW.store.get('hx-rake', true), rng: ctx.rng,
+      const T = new Table({ game: stake.game, variant: VAR, sb: C(stake.sb), bb: C(stake.bb), rake: CW.store.get('hx-rake', true), rng: ctx.rng,
         best: (cards) => { const b = ctx.Poker.best(cards); return { score: b.score, name: b.name, cards: b.cards }; } });
       const me = 0; let dead = false, inHandLoop = false, autoTimer = null, humanResolve = null, notes = [];
       const hist = []; const sess = { hands: 0, won: 0, net: 0, buyins: 0, best: 0 };
@@ -684,12 +840,13 @@
       for (let i = 1; i < 6; i++) { if (i === 3 + Math.floor(R() * 3) && R() < 0.25) continue; const p = makeAI(pickLevel(stake.tier, R), R, T.seats.filter(Boolean).map((x) => x.name)); p.stack = aiBuyIn(p.prof.level, buy, R); T.seats[i] = p; }
       T.seats[me] = { id: 'you', name: 'You', human: true, stack: 0, sitOut: true, color: '#e3bd62' };
 
-      const blindsTxt = stake.game === 'nl' ? `$${stake.sb}/$${stake.bb}` : `$${stake.bb}/$${stake.bb * 2}`;
+      const blindsTxt = stake.game !== 'fl' ? `$${stake.sb}/$${stake.bb}` : `$${stake.bb}/$${stake.bb * 2}`;
+      const boardHTML = () => VN.two ? [1, 2].map((b) => `<div class="hx-brow"><b>${b}</b>${'<div class="hx-slot"></div>'.repeat(5)}</div>`).join('') : `<div class="hx-brow">${'<div class="hx-slot"></div>'.repeat(5)}</div>`;
       root.innerHTML = `
-        <div class="hx-wrap"><div class="hx-table">
+        <div class="hx-wrap"><div class="hx-table${VN.two ? ' two' : ''}">
           <div class="hx-oval"></div>
-          <div class="hx-inscr">${stake.game === 'nl' ? 'No-Limit' : 'Fixed-Limit'} Hold'em · ${blindsTxt}</div>
-          <div class="hx-center"><div class="hx-potchips"></div><div class="hx-pot" aria-live="polite"></div><div class="hx-board">${'<div class="hx-slot"></div>'.repeat(5)}</div></div>
+          <div class="hx-inscr">${{ nl: 'No-Limit', pl: 'Pot-Limit', fl: 'Fixed-Limit' }[stake.game]} ${VAR === 'holdem' ? "Hold'em" : VN.name} · ${blindsTxt}</div>
+          <div class="hx-center"><div class="hx-potchips"></div><div class="hx-pot" aria-live="polite"></div><div class="hx-board${VN.two ? ' two' : ''}">${boardHTML()}</div></div>
           ${[0, 1, 2, 3, 4, 5].map((i) => `<div class="hx-bet b${i}"></div>`).join('')}
           ${[0, 1, 2, 3, 4, 5].map((i) => `<div class="hx-seat s${i}" data-i="${i}"><div class="hx-cards"></div><div class="hx-plate"><span class="hx-lab"></span><span class="hx-av"></span><span class="hx-who"><span class="hx-nm"></span><span class="hx-stk"></span></span></div></div>`).join('')}
           <div class="hx-dbtn" hidden>D</div>
@@ -747,7 +904,7 @@
       }
       function clearTable() {
         for (let i = 0; i < 6; i++) { seatEl(i).querySelector('.hx-cards').innerHTML = ''; cardEls[i] = []; setBet(i, 0); setLab(i, ''); seatEl(i).classList.remove('won', 'turn', 'folded'); }
-        root.querySelectorAll('.hx-slot').forEach((s) => (s.innerHTML = '')); $('.hx-banner').hidden = true; paintPot();
+        const bd = $('.hx-board'); bd.innerHTML = boardHTML(); bd.classList.remove('many'); $('.hx-banner').hidden = true; paintPot();
       }
 
       // ---------- event animation ----------
@@ -760,8 +917,8 @@
             for (const p of e.posts) { setBet(p.i, p.amt); setLab(p.i, p.kind + ' ' + $m(p.amt)); paintSeat(p.i); ctx.sfx('chip'); }
             syncAt(); paintPot(); await W(250);
           } else if (e.t === 'deal') {
-            for (let r = 0; r < 2; r++) for (const i of e.order) {
-              const c = h.ps[i].cards[r]; const box = seatEl(i).querySelector('.hx-cards');
+            for (let r = 0; r < VN.hole; r++) for (const i of e.order) {
+              const c = h.ps[i].cards[r]; const box = seatEl(i).querySelector('.hx-cards'); box.classList.toggle('four', VN.hole === 4);
               const el = ctx.Cards.deal(box, c, { down: i !== me, small: false }); cardEls[i].push(el); await W(70);
             }
           } else if (e.t === 'act') {
@@ -787,10 +944,21 @@
             paintPot(true);
           } else if (e.t === 'board') {
             await W(300);
-            const slots = root.querySelectorAll('.hx-slot'); const start = h.board.length - (e.street === 1 ? 3 : 1);
+            const rows = root.querySelectorAll('.hx-brow'); const start = h.board.length - (e.street === 1 ? 3 : 1);
             // labels from the previous street are cleared, except folds / all-ins
             for (const i of h.live) { const ps = h.ps[i]; if (!ps.folded && !ps.allIn) setLab(i, ''); }
-            for (let k = 0; k < e.cards.length; k++) { const el = ctx.Cards.deal(slots[start + k], e.cards[k], {}); el.dataset.b = '1'; await W(130); }
+            const lay = async (row, cards) => {
+              for (let k = 0; k < cards.length; k++) {
+                let slots = row.querySelectorAll('.hx-slot');
+                while (slots.length <= start + k) { const s = document.createElement('div'); s.className = 'hx-slot'; row.appendChild(s); slots = row.querySelectorAll('.hx-slot'); $('.hx-board').classList.add('many'); }
+                const el = ctx.Cards.deal(slots[start + k], cards[k], {}); el.dataset.b = '1';
+                if (VN.red && start + k >= 4 && (cards[k].s === 'h' || cards[k].s === 'd')) el.classList.add('redriv');
+                await W(130);
+              }
+            };
+            await lay(rows[0], e.cards);
+            if (e.cards2 && e.cards2.length && rows[1]) await lay(rows[1], e.cards2);
+            if (VN.red && e.street >= 3) msg.textContent = e.red ? `${streetName(e.street)} is red: one more card comes after this betting round.` : `${streetName(e.street)} is black: last card.`;
             await W(h.runout ? 600 : 200);
           } else if (e.t === 'reveal') {
             for (const r of e.reveals) {
@@ -876,14 +1044,14 @@
           const callTxt = L.toCall ? (L.toCall >= L.stack ? `All-in ${$m(L.toCall)}` : `Call ${$m(L.toCall)}`) : 'Check';
           let amount = L.minTo;
           const potOdds = L.toCall ? Math.round(L.toCall / (L.pot + L.toCall) * 100) : 0;
-          const rlab = (to) => (to >= L.maxTo && !fl ? `All-in ${$m(to)}` : (L.isBet ? 'Bet ' : 'Raise to ') + $m(to));
-          const presets = [['½ Pot', 0.5], ['¾ Pot', 0.75], ['Pot', 1], ['All-in', 0]];
+          const rlab = (to) => (to >= L.bet + L.stack && !fl ? `All-in ${$m(to)}` : (L.isBet ? 'Bet ' : 'Raise to ') + $m(to));
+          const presets = T.cfg.game === 'pl' ? [['½ Pot', 0.5], ['¾ Pot', 0.75], ['Pot', 0]] : [['½ Pot', 0.5], ['¾ Pot', 0.75], ['Pot', 1], ['All-in', 0]];
           const frac = (f) => { if (!f) return L.maxTo; const t = L.isBet ? f * L.pot : L.currentBet + f * (L.pot + L.toCall); return Math.max(L.minTo, Math.min(L.maxTo, Math.round(t / 100) * 100)); };
           ctl.innerHTML = `
             ${!fl && L.canRaise ? `<div class="hx-row hx-presets">${presets.map(([n, f]) => btn('small', n, `data-p="${f}"`)).join('')}</div>
             <div class="hx-size"><span class="hx-info">${$m(L.minTo)}</span><input type="range" min="${L.minTo}" max="${L.maxTo}" step="${Math.min(100, T.cfg.bb)}" value="${L.minTo}" aria-label="Bet size"><span class="hx-amt">${$m(L.minTo)}</span></div>` : ''}
             <div class="hx-row hx-acts">${L.toCall ? btn('hx-fold', 'Fold', 'data-a="fold"') : ''}${btn('hx-call', callTxt, 'data-a="call"')}${L.canRaise ? btn('primary hx-raise', rlab(L.minTo), 'data-a="raise"') : ''}</div>
-            <div class="hx-info">${STREETS[h.street]} · pot <b>${$m(L.pot)}</b>${L.toCall ? ` · ${$m(L.toCall)} to call, pot odds <b>${potOdds}%</b>` : ''}${fl ? ` · bet size ${$m(T.betUnit)}` : ''} · keys F / C / R</div>`;
+            <div class="hx-info">${streetName(h.street)} · pot <b>${$m(L.pot)}</b>${L.toCall ? ` · ${$m(L.toCall)} to call, pot odds <b>${potOdds}%</b>` : ''}${fl ? ` · bet size ${$m(T.betUnit)}` : ''} · keys F / C / R</div>`;
           const rg = ctl.querySelector('input[type=range]'); const am = ctl.querySelector('.hx-amt'); const rb = ctl.querySelector('.hx-raise');
           const setAmt = (v) => { amount = Math.max(L.minTo, Math.min(L.maxTo, v)); if (rg) rg.value = amount; if (am) am.textContent = $m(amount); if (rb) rb.textContent = rlab(amount); };
           if (rg) rg.oninput = () => setAmt(+rg.value >= L.maxTo - 1 ? L.maxTo : +rg.value);
@@ -982,5 +1150,5 @@
         _T: T
       };
     }
-  });
+  }));
 })();
